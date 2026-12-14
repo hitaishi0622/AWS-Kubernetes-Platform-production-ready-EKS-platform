@@ -62,26 +62,29 @@ Terraform apply.
 
 ### Criteria
 
-- [ ] Repository layout separates app, chart, infrastructure, workflows, and
+- [x] Repository layout separates app, chart, infrastructure, workflows, and
   documentation.
-- [ ] The sample service starts and its documented behavior matches the
+- [x] The sample service starts and its documented behavior matches the
   implementation.
-- [ ] `/healthz` and `/readyz` have distinct, tested liveness/readiness
+- [x] `/healthz` and `/readyz` have distinct, tested liveness/readiness
   semantics.
-- [ ] App tests pass using the documented development/test procedure.
-- [ ] The initial app is stateless; persistence requirements are not implied.
-- [ ] Ignore rules cover Terraform state/plans, kubeconfig, secrets, and local
+- [x] App tests pass using the documented development/test procedure.
+- [x] The initial app is stateless; persistence requirements are not implied.
+- [x] Ignore rules cover Terraform state/plans, kubeconfig, secrets, and local
   generated output.
 
 ### Evidence
 
-Record the commit, test command and result, endpoint test output, and a
-repository review confirming no credentials or generated state were committed.
+Commit `4e86be1` contains the Phase 1 app scaffold. The documented command
+`python -m unittest discover -s app/tests -v` passed all four tests. A live
+smoke test returned `HEALTH=ok` and `READY=ready`; the repository scan found no
+AWS key patterns, private keys, configured alert email, or Terraform state.
 
 ### Exit decision
 
-**Pass** when the service and its health contract are implemented, tested, and
-documented. No AWS infrastructure is required for this phase.
+**Pass** for the repository layout and sample-service contract. Branch
+protection and hosted-runner CI checks remain open implementation tasks; no AWS
+infrastructure is required for this acceptance gate.
 
 ## Phase 2 - Container, Helm, and pull-request validation
 

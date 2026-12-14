@@ -60,8 +60,8 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 
 ## Open choices
 
-- Initial branch/protection setup for the currently empty GitHub repository.
-- Exact sample service behavior and health-check implementation.
+- Branch protection settings for published `main`; required status checks can be
+  selected after the Phase 2 CI workflow exists.
 - Observability stack and backup target.
 - GitHub Actions workflow details for hosted image builds and deployment.
 

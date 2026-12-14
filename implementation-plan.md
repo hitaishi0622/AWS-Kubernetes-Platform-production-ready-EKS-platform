@@ -38,7 +38,7 @@ operational requirements have been independently defined and validated.
 - Phase 0 choices: USD 40/month alert, Python app, accepted two-AZ/private-node/
   one-NAT/no-public-load-balancer lab topology, and the repository
   `https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform`
-  (currently no branch/HEAD detected).
+  (public; `main` is published but not protected).
 - GitHub/AWS policy selected: protect `main`, require PR review/checks, keep PR
   workflows credential-free, use narrowly scoped OIDC from approved refs,
   manually trigger and approve Terraform apply/destroy, publish images after
@@ -100,10 +100,11 @@ Terraform plan remain prerequisites to AWS apply in later phases.
 ## Phase 1 - Create the repository and define the sample service
 
 Tasks:
-1. Initialize the agreed empty repository on `main` with a clear structure for
+1. Create the initial repository layout on `main` with a clear structure for
    `app/`, `chart/`, `infra/`, `.github/workflows/`, and `docs/`.
 2. Configure `main` to require pull requests and passing checks before merge;
    block direct pushes and keep AWS credentials out of pull-request workflows.
+   Add required status checks after the Phase 2 CI workflow has run successfully.
 3. Define a small stateless HTTP service and its behavior. Include `/healthz`
    for liveness and `/readyz` for readiness; document what each endpoint checks.
 4. Define container requirements: minimal supported base image, non-root
@@ -339,11 +340,12 @@ the lab alone does not satisfy this gate.
 
 ## Immediate next actions
 
-1. Initialize the empty GitHub repository with the accepted protected-`main`
-   and PR-check policy.
-2. Confirm the configured budget notification subscription if AWS prompts for
+1. Add and verify the Phase 2 pull-request CI workflow on a GitHub-hosted runner.
+2. Set branch protection on published `main` after deciding the approving-review
+   requirement and making CI status checks available.
+3. Confirm the configured budget notification subscription if AWS prompts for
    confirmation; do not spend money to trigger a test alert.
-3. Choose the sample service behavior and later select a cost-reviewed
+4. Choose a cost-reviewed
    dashboard/metrics option.
-4. Before each Terraform apply, estimate the actual lab duration and
+5. Before each Terraform apply, estimate the actual lab duration and
    node/network choices; the USD 40 alert is not a spending cap.

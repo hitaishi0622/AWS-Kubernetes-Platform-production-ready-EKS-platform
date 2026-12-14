@@ -219,8 +219,9 @@ These production choices depend on service availability, data sensitivity, compl
 ## 12. Decisions still open
 
 - Expected lab run schedule within the USD 40 monthly alert threshold.
-- Implement the accepted protected `main` and manual/approval-gated provisioning policy in the currently empty repository before creating AWS infrastructure.
-- Sample service behavior and exact health/readiness semantics.
+- Set branch protection on the published `main` branch, add required CI checks
+  when the Phase 2 workflow exists, and retain manual/approval-gated
+  provisioning before creating AWS infrastructure.
 - Exact EKS version, node type/count, and whether one-node mode is needed for cost.
 - Terraform module boundaries and backend/locking implementation.
 - Chosen metrics/dashboard/logging stack and retention.
