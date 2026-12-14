@@ -1,0 +1,349 @@
+# AWS Kubernetes Platform: Production-Ready EKS Platform
+
+## Phase-wise Implementation Plan
+
+## Project outcome
+
+Build a reusable, cost-conscious EKS learning platform that can deploy a small
+stateless sample service through a secure GitHub Actions workflow. The platform
+will demonstrate infrastructure as code, workload security, health checks,
+monitoring, rollback, recovery, and teardown.
+
+The first release is a nonproduction learning lab. It must not be described as
+production-ready until its availability, capacity, security, recovery, and
+operational requirements have been independently defined and validated.
+
+## Current baseline
+
+- No VPC/EKS or application infrastructure exists. The Phase 0 AWS Budget alert
+  is configured, but no cluster or workload has been provisioned.
+- The workspace contains planning documents and a local Phase 1 app scaffold.
+  A local Git repository is initialized on `main` with the confirmed GitHub
+  remote configured.
+- Python 3.12.10 was installed with the user's approval. The sample app uses
+  only the standard library; its four HTTP integration tests pass.
+- The GitHub repository is public but has no branches. No commit/push has been
+  made and remote branch protection is not configured. Do not publish local
+  project documents or code without explicit confirmation.
+- AWS CLI profile `eks-project` uses IAM Identity Center SSO. Its assigned
+  AdministratorAccess permissions are broad; verify account isolation before
+  provisioning and use narrower roles for routine automation.
+- The user confirmed the dedicated sandbox account. The active `eks-project`
+  SSO identity was verified in that account. Its workload region is
+  `eu-north-1`; do not assume the CLI default `us-east-1`.
+- Docker Desktop is unavailable, but local Docker is optional. Use
+  GitHub-hosted runners for container builds; Docker/WSL setup must not block
+  project implementation.
+- The cost preference is to minimize spend and run the lab only for planned
+  exercises. AWS budgets notify but do not stop resources.
+- Phase 0 choices: USD 40/month alert, Python app, accepted two-AZ/private-node/
+  one-NAT/no-public-load-balancer lab topology, and the repository
+  `https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform`
+  (currently no branch/HEAD detected).
+- GitHub/AWS policy selected: protect `main`, require PR review/checks, keep PR
+  workflows credential-free, use narrowly scoped OIDC from approved refs,
+  manually trigger and approve Terraform apply/destroy, publish images after
+  merge, and manually trigger lab deployments.
+- AWS Budget `eks-platform-lab-monthly-cost` is configured in the Budgets API
+  region `us-east-1`: USD 40/month, actual alerts at 50%, 80%, and 100%, and a
+  100% forecast alert. Confirm the subscription if AWS prompts for it; do not
+  trigger spending just to test an alert threshold.
+- AWS's [published EKS pricing](https://aws.amazon.com/eks/pricing/) lists a
+  standard-support fee of USD 0.10 per cluster-hour (approximately USD 73 for
+  730 hours, checked 2026-12-14), before other charges. The cluster must not
+  run continuously under this budget. Free Tier/credit eligibility remains
+  unverified because the account-plan API returned no record; the user chose
+  the conservative assumption of no credits.
+
+Phase 0 status: decisions and the monitoring-only budget alert are complete.
+Cost planning assumes no credits and an ephemeral runtime. No VPC/EKS or
+application infrastructure has been provisioned; the budget alert is the only
+project AWS resource. Implement the accepted branch/provisioning controls and
+review exact node/network costs before the first Terraform apply.
+
+Phase 1 status: the local Python service, HTTP tests, `.gitignore`, README, and
+phase directory structure are implemented. The tests and live endpoint smoke
+test pass. Publishing the initial commit, configuring remote branch protection,
+and hosted-runner verification remain pending; no commit or push has been made.
+
+## Phase 0 - Confirm prerequisites and approve a cost envelope
+
+Tasks:
+1. Confirm the AWS account is an isolated project sandbox; otherwise stop before
+   creating resources and resolve account isolation.
+2. Confirm the workload region, cost ceiling, available credits/Free Tier
+   eligibility, and who receives budget alerts.
+3. Confirm the GitHub repository, organization, and protected-branch or
+   environment approach.
+4. Choose the sample app language and verify GitHub-hosted runners can build
+   its image. Do not make local Docker/WSL setup a prerequisite.
+5. Estimate the lab's major charges before deployment: EKS control plane,
+   worker EC2/EBS, NAT Gateway, public IPv4, ECR, logs/metrics, and state storage.
+   Record the no-credit assumption; the USD 40 alert is not a spending cap.
+6. Confirm the first lab topology: one region, two-AZ VPC, private worker nodes,
+   one shared NAT Gateway as a documented lab tradeoff, restricted EKS API
+   access, small bounded managed node group, and no public load balancer by
+   default.
+
+Deliverables:
+- Recorded account, region, budget, repository, app-language, and CI decisions.
+- Budget alert configured before any long-lived infrastructure is created.
+- Updated architecture decisions and cost estimate.
+
+Exit gate: account isolation, region, budget ceiling, repository, Free
+Tier/credit status (or an explicit no-credit assumption), GitHub
+branch/deployment policy, budget notification subscription (confirmed if
+prompted), and a cost-reviewed ephemeral runtime are recorded. These Phase 0
+decisions are complete; the actual branch/workflow controls and reviewed
+Terraform plan remain prerequisites to AWS apply in later phases.
+
+## Phase 1 - Create the repository and define the sample service
+
+Tasks:
+1. Initialize the agreed empty repository on `main` with a clear structure for
+   `app/`, `chart/`, `infra/`, `.github/workflows/`, and `docs/`.
+2. Configure `main` to require pull requests and passing checks before merge;
+   block direct pushes and keep AWS credentials out of pull-request workflows.
+3. Define a small stateless HTTP service and its behavior. Include `/healthz`
+   for liveness and `/readyz` for readiness; document what each endpoint checks.
+4. Define container requirements: minimal supported base image, non-root
+   execution where practical, predictable startup, and no embedded credentials.
+5. Define the Kubernetes namespace, service account, service port, and default
+   resource request/limit values appropriate for a small demo.
+6. Add `.gitignore` rules for Terraform state, plan files, kubeconfig, secrets,
+   local build output, and generated artifacts.
+7. Add a concise README with local development, tests, and current limitations.
+
+Deliverables:
+- Initial repository layout and app contract.
+- Working sample service source and focused unit/HTTP tests.
+- No AWS account secrets or generated state in source control.
+
+Exit gate: the service starts, tests pass, and health/readiness semantics are
+documented. The service remains stateless; persistent storage is out of scope
+unless separately approved.
+
+## Phase 2 - Package the app and add pull-request validation
+
+Tasks:
+1. Add a container build definition and verify the image can be built by a
+   GitHub-hosted runner.
+2. Create a Helm chart with Deployment, ClusterIP Service, namespace/service
+   account settings, probes, resource requests/limits, and configurable image
+   repository/tag.
+3. Set safe pod defaults where supported: non-root user, dropped capabilities,
+   seccomp `RuntimeDefault`, read-only root filesystem where compatible, and
+   service-account token mounting disabled unless needed.
+4. Add chart values for the lab without hardcoding account IDs, credentials,
+   mutable `latest` tags, or environment-specific secrets.
+5. Add pull-request GitHub Actions checks for app tests, container build,
+   Terraform formatting/validation, and Helm lint/template rendering as each
+   component is introduced.
+6. Keep these checks credential-free; they must not deploy or access AWS.
+
+Deliverables:
+- Reproducible app image build and Helm-rendered manifests.
+- Pull-request checks with clear failure reporting.
+
+Exit gate: a pull request passes app tests, image build, Terraform checks, and
+Helm validation without AWS credentials.
+
+## Phase 3 - Build the Terraform foundation and AWS identity model
+
+Tasks:
+1. Choose and document a Terraform module/state layout before provisioning.
+2. Set up encrypted, versioned remote Terraform state and the locking approach
+   supported by the selected Terraform version. Restrict state access; state
+   may contain sensitive values.
+3. Implement tagged network resources for a two-AZ VPC with public and private
+   subnets. Keep worker nodes private; document the single-NAT lab's AZ and
+   cross-AZ tradeoffs.
+4. Implement an EKS Standard-mode control plane (default operating mode) and a
+   small managed node group with explicit minimum, desired, and maximum sizes.
+   Do not add a provisioned control-plane tier or node autoscaler by default.
+5. Restrict cluster API access to the approved operator path/IP; never use an
+   unrestricted `0.0.0.0/0` allow-list.
+6. Define EKS access for named human roles and separate IAM roles for
+   infrastructure provisioning, CI image publishing, and cluster deployment.
+7. Configure GitHub OIDC trust restricted to the exact repository and approved
+   branch/environment claims. Use short-lived credentials, not static AWS keys.
+8. Add an ECR repository with immutable image tags, appropriate scan settings,
+   and lifecycle rules to remove unneeded images.
+9. Pin and validate currently supported EKS/Kubernetes and add-on versions at
+   implementation time rather than relying on stale version assumptions.
+10. Review the Terraform plan, resource exposure, and estimated charges before
+    each apply. Keep apply/destroy manually triggered from protected `main`,
+    approval-gated, and limited to an authorized infrastructure role.
+
+Deliverables:
+- Reviewed Terraform for state backend, VPC, EKS, ECR, and narrowly scoped IAM.
+- Documented provisioning and teardown commands/procedures.
+- No cloud resources applied until the plan and costs are explicitly reviewed.
+
+Exit gate: Terraform formatting, validation, and plan review pass; remote state
+and access controls are verified; the approved plan fits the cost ceiling.
+
+## Phase 4 - Provision the lab and establish cluster access
+
+Tasks:
+1. Apply the reviewed Terraform configuration using the `eks-project` SSO
+   profile and the confirmed workload region.
+2. Verify VPC/subnet routes, private node placement, node group bounds, EKS
+   endpoint restrictions, and resource tags.
+3. Configure kubeconfig and verify access with the intended operator identity.
+4. Verify cluster and core add-on health, node readiness, and that unauthorized
+   identities cannot use the cluster.
+5. Record actual resources and observed costs; do not broaden access to work
+   around an authorization failure.
+
+Deliverables:
+- A working, bounded nonproduction EKS cluster and verified operator access.
+- Provisioning evidence and any deviations from the reviewed plan.
+
+Exit gate: cluster, nodes, network, and access checks succeed, and no
+unintended public endpoint or worker exposure exists.
+
+## Phase 5 - Build, publish, and deploy through GitHub Actions
+
+Tasks:
+1. Add a protected-branch workflow that builds and publishes the sample image
+   after merge to `main` on a GitHub-hosted runner, tagging it with an immutable
+   commit SHA or release version.
+2. Authenticate to AWS using the scoped GitHub OIDC role and publish to ECR.
+   Re-authenticate at the start of each build; never store long-lived AWS keys.
+3. Verify the pushed image exists in ECR and record its digest/tag.
+4. Add a manually triggered lab deployment workflow that uses a separate role,
+   selects the intended EKS cluster/namespace, and deploys the chart with Helm.
+5. Fail deployment if Helm rollout or readiness checks do not succeed.
+6. Confirm GitHub trust conditions, role permissions, and repository/environment
+   protections are restrictive and reviewed.
+
+Deliverables:
+- End-to-end source change -> PR checks -> immutable ECR image -> Helm release.
+- Deployment logs identify the chart and image version/digest.
+
+Exit gate: a reviewed change deploys successfully without static AWS
+credentials, and an unauthorized branch/repository cannot assume deployment
+permissions.
+
+## Phase 6 - Harden the workload and exercise recovery
+
+Tasks:
+1. Verify liveness/readiness probes, non-root execution, resource requests and
+   limits, namespace/service-account isolation, and secret handling.
+2. Add a default-deny network policy and narrowly scoped allow rules only after
+   verifying the selected EKS networking/CNI configuration enforces them.
+3. Keep AWS permissions off pods by default. If a concrete app feature needs
+   AWS access, add EKS Pod Identity for a dedicated service account and a
+   resource-scoped role; test allowed and denied operations.
+4. Exercise a failed rollout and recover to a known prior Helm revision/image.
+5. Document the app's stateless recovery model; do not claim backup/restore of
+   application data when no persistent data exists.
+
+Deliverables:
+- Hardened Helm workload values/manifests and tested access boundaries.
+- Rollback runbook and recorded rollback exercise.
+
+Exit gate: the service runs with bounded resources and intended network/identity
+permissions, and a failed release can be detected and rolled back.
+
+## Phase 7 - Add observability, a dashboard, and actionable alerts
+
+Tasks:
+1. Begin with Kubernetes events, `kubectl` logs, application health endpoints,
+   and resource metrics. Establish a baseline before installing a dashboard.
+2. Select one dashboard/metrics path after estimating cost and node capacity.
+   Preferred lab exercise: a lightweight, resource-bounded in-cluster
+   Prometheus/Grafana stack with short retention, opened temporarily through
+   `kubectl port-forward`. It is an operator dashboard, not part of the sample
+   website. An AWS CloudWatch option is an alternative if its ingestion,
+   retention, metrics, and query costs are accepted.
+3. Create a dashboard for service availability, request/error behavior if
+   instrumented, latency if measurable, and cluster/pod resource saturation.
+4. Add actionable alerts for supported signals, with a runbook link and an
+   explicitly chosen notification destination. Do not claim metrics that the
+   app or selected stack does not collect.
+5. Keep log volume and retention bounded. Add traces only if the sample has a
+   meaningful request path and the cost/operational value is justified.
+6. Test one representative alert and document dashboard access and cleanup.
+
+Deliverables:
+- Documented dashboard location/access method, metrics sources, alert rules,
+  notification route, and retention.
+- Dashboard and alert exercise with evidence of a test notification.
+
+Exit gate: an operator can find service/cluster health, identify a simulated
+problem, and follow the linked runbook without leaving monitoring resources
+running unintentionally.
+
+## Phase 8 - Document upgrades, recovery, and cost-safe teardown
+
+Tasks:
+1. Document the supported EKS upgrade sequence, add-on compatibility checks,
+   maintenance window, validation, and recovery/rebuild approach. Exercise
+   upgrades only in the disposable lab.
+2. Document Terraform recovery and state-version recovery; explain that
+   restoring Terraform state does not restore deleted infrastructure or data.
+3. If persistent data is added later, define and test encrypted backups,
+   retention, restore objectives, and cleanup before adding it. Persistent data
+   and backups are not part of the initial stateless release.
+4. Document start/stop or destroy choices, who may apply/destroy, and how to
+   preserve state intentionally.
+5. After destroy, inspect for remaining NAT gateways, load balancers, public
+   IPv4 addresses, EC2/EBS volumes, snapshots, log groups, ECR images, S3
+   versions, and backups; remove only resources approved for deletion.
+6. Check billing after teardown because usage and billing data may be delayed.
+7. Update the README, architecture, `edgecase.md`, and `eval.md` with setup,
+   deploy, dashboard, operations, cost assumptions, known limitations, and
+   completed/pending exercises.
+
+Deliverables:
+- Upgrade/rebuild/teardown runbooks and final cost review.
+- Updated project docs with actual implementation status, not intended status.
+
+Exit gate: the lab can be safely torn down and leftover charges/resources are
+understood; the docs let another developer reproduce and operate the exercise.
+
+## Phase 9 - Optional production-readiness assessment
+
+This phase is a design and validation gate, not an automatic expansion of the
+learning lab. Before any production use, assess and document:
+
+- Availability targets, multi-AZ capacity, ingress/TLS/DNS, and failure modes.
+- Least-privilege access, account boundaries, audit controls, and security
+  review.
+- Capacity, scaling, upgrade, patching, and on-call ownership.
+- Durable backups, restore tests, RPO/RTO, data sensitivity, and regional
+  recovery requirements.
+- SLO-based observability, alert routing, retention, and incident runbooks.
+- Cost allocation, production budgets, and approval/change controls.
+
+Exit gate: production adoption is explicitly approved against real workload,
+security, compliance, recovery, staffing, and budget requirements. Completing
+the lab alone does not satisfy this gate.
+
+## Dependencies and implementation order
+
+- Phase 0 blocks all AWS provisioning.
+- Phase 1 defines the service used by Phases 2, 5, and 6.
+- Phase 2 can proceed without AWS credentials; Phase 3 enables AWS resources
+  and scoped CI identities.
+- Phase 4 depends on an approved and applied Phase 3 plan.
+- Phase 5 depends on a working cluster, ECR, and OIDC roles from Phases 3-4.
+- Phase 6 depends on a deployed service.
+- Phase 7 depends on a working cluster and service; do not install observability
+  components before confirming their resource and cost impact.
+- Phase 8 follows the exercises and must be performed whenever the lab is no
+  longer needed.
+- Phase 9 is separate from the learning-lab acceptance criteria.
+
+## Immediate next actions
+
+1. Initialize the empty GitHub repository with the accepted protected-`main`
+   and PR-check policy.
+2. Confirm the configured budget notification subscription if AWS prompts for
+   confirmation; do not spend money to trigger a test alert.
+3. Choose the sample service behavior and later select a cost-reviewed
+   dashboard/metrics option.
+4. Before each Terraform apply, estimate the actual lab duration and
+   node/network choices; the USD 40 alert is not a spending cap.

@@ -1,0 +1,13 @@
+# Project documentation
+
+Project planning documents currently remain at the repository root:
+
+- [Problem statement](../PROBLEM-STATEMENT.md)
+- [Project context](../PROJECT-CONTEXT.md)
+- [Architecture](../architecture.md)
+- [Implementation plan](../implementation-plan.md)
+- [Edge cases](../edgecase.md)
+- [Evaluation criteria](../eval.md)
+
+Operational runbooks will be added here as later implementation phases
+produce and test them.
