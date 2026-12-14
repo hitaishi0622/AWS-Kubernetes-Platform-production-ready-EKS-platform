@@ -22,9 +22,8 @@ operational requirements have been independently defined and validated.
   remote configured.
 - Python 3.12.10 was installed with the user's approval. The sample app uses
   only the standard library; its four HTTP integration tests pass.
-- The GitHub repository is public but has no branches. No commit/push has been
-  made and remote branch protection is not configured. Do not publish local
-  project documents or code without explicit confirmation.
+- The GitHub repository is public and `main` tracks `origin/main`. The Phase 1
+  scaffold commit is published; remote branch protection is not configured.
 - AWS CLI profile `eks-project` uses IAM Identity Center SSO. Its assigned
   AdministratorAccess permissions are broad; verify account isolation before
   provisioning and use narrower roles for routine automation.
@@ -61,10 +60,11 @@ application infrastructure has been provisioned; the budget alert is the only
 project AWS resource. Implement the accepted branch/provisioning controls and
 review exact node/network costs before the first Terraform apply.
 
-Phase 1 status: the local Python service, HTTP tests, `.gitignore`, README, and
-phase directory structure are implemented. The tests and live endpoint smoke
-test pass. Publishing the initial commit, configuring remote branch protection,
-and hosted-runner verification remain pending; no commit or push has been made.
+Phase 1 status: the Python service, HTTP tests, `.gitignore`, README, and phase
+directory structure are implemented. The tests and live endpoint smoke test
+pass. The initial scaffold commit is published to `main`. Branch protection
+and hosted-runner verification remain pending; required status checks depend
+on the CI workflow being added in a later phase.
 
 ## Phase 0 - Confirm prerequisites and approve a cost envelope
 

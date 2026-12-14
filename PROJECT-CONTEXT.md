@@ -13,13 +13,13 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 - No VPC/EKS or application infrastructure has been provisioned. The USD 40/month AWS Budget alert is the only project resource created in AWS; there is no EKS cluster or app deployment.
 - Docker Desktop is not installed. Local Docker is optional: GitHub-hosted runners are the planned environment for building container images. Docker/WSL troubleshooting is not part of the project plan and must not block implementation.
 - Phase 0 decisions recorded: the user confirmed the AWS account is a dedicated sandbox; the active SSO identity was verified in that account. The workload region is `eu-north-1`, the monthly budget alert is USD 40, the sample app language is Python, and the proposed cost-reduced lab topology was accepted.
-- The GitHub repository URL is confirmed and reachable, but it currently has no advertised HEAD branch. Initial repository content/branch creation remains part of implementation.
+- The GitHub repository is public and the `main` branch now contains the Phase 1 scaffold. Branch protection and required status checks are not yet configured.
 - The AWS Budget `eks-platform-lab-monthly-cost` was created in the Budgets API region `us-east-1` for USD 40/month, with actual-spend alerts at 50%, 80%, and 100%, plus a 100% forecast alert. The notification address is configured in AWS and intentionally not recorded in this file. Confirm the subscription if AWS prompts for it; do not trigger spending just to test an alert. This alert does not cap or stop charges.
 - The account-plan API returned no account-plan record; the user chose the conservative assumption of no available Free Tier/credits. Do not include credits in cost estimates unless later verified.
 - AWS's [published EKS pricing](https://aws.amazon.com/eks/pricing/) lists a standard-support cluster fee of USD 0.10/hour. At an approximate 730 hours/month, the control plane alone is about USD 73/month, before nodes, NAT, storage, IP, data transfer, or observability. The USD 40 ceiling therefore requires an ephemeral lab; do not leave EKS running continuously. Pricing checked 2026-12-14.
-- Phase 0 decisions are complete. The user accepted protected `main`, PR review and checks, no AWS credentials in PR workflows, OIDC from approved `main`, manual approval-gated Terraform apply/destroy, image publication after merge, and manual lab deployments. The repository is empty, so these controls remain to be implemented before CI/CD.
+- Phase 0 decisions are complete. The user accepted protected `main`, PR review and checks, no AWS credentials in PR workflows, OIDC from approved `main`, manual approval-gated Terraform apply/destroy, image publication after merge, and manual lab deployments. The `main` branch is published; branch protection and CI checks remain to be implemented before CI/CD.
 - Phase 1 local scaffold is implemented: standard-library Python HTTP service, health/readiness endpoints, four integration tests, `.gitignore`, README, and phase directories. All four tests and a live endpoint smoke test passed with Python 3.12.10.
-- The local `main` branch has `origin` set to the confirmed GitHub repository. The GitHub repository is public but currently has no branches; no commit or push has been made, and remote branch protections are not configured.
+- The local `main` branch tracks `origin/main`. Commit `4e86be123d88413f2094360a46df585a8e3ccbe9` is published; remote branch protection is not configured.
 
 ## Local tools confirmed by the user
 
@@ -50,7 +50,7 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 - CI/CD proposal: GitHub Actions with OIDC and short-lived AWS credentials.
 - Workload identity proposal: EKS Pod Identity when the sample needs AWS API access.
 - Sample app language: Python.
-- GitHub repository: `https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform` (public; no branches currently exist; default branch metadata is `main`).
+- GitHub repository: `https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform` (public; `main` is published but not protected).
 - GitHub/AWS change policy: protect `main`; require PR review and checks; keep PR workflows credential-free; use narrowly scoped OIDC roles only from approved `main`; manually trigger and approve Terraform apply/destroy; publish images after merge and manually trigger lab deployments.
 - First target: nonproduction environment. Add autoscaling, health probes, resource limits, network policy, observability, recovery runbooks, and teardown/cost controls in planned stages.
 - Cost preference: this is a personal learning project; minimize gross and out-of-pocket AWS spend. Use an ephemeral, cost-reduced lab while documenting the production-grade topology and its tradeoffs.
