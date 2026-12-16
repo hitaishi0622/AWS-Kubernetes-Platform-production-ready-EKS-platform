@@ -27,7 +27,7 @@ env:
 jobs:
   deploy:
     name: Helm deploy and rollout
-    if: github.ref == 'refs/heads/main' && github.repository == 'hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform' && github.repository == 'hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform'
+    if: github.ref == 'refs/heads/main' && github.repository == 'hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform'
     runs-on: codebuild-eks-platform-lab-deploy-runner-${{ github.run_id }}-${{ github.run_attempt }}
     environment: eks-lab
     steps:

@@ -24,7 +24,6 @@ jobs:
   publish:
     name: Build and publish to ECR
     if: github.ref == 'refs/heads/main' && github.repository == 'hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform'
-    if: github.ref == 'refs/heads/main' && github.repository == 'hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform'
     runs-on: ubuntu-latest
     environment: eks-publish
     steps:
