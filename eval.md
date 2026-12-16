@@ -240,7 +240,7 @@ workstation CIDR, and the deploy workflow uses the VPC-connected runner.
 - [x] Deployment explicitly targets the approved account, region, cluster, and
   namespace.
 - [x] Helm deployment completes and Kubernetes reports the workload Ready.
-- [ ] A failed rollout fails the workflow and leaves enough evidence to
+- [x] A failed rollout fails the workflow and leaves enough evidence to
   diagnose/rollback.
 - [x] Forks and unapproved refs cannot obtain AWS permissions.
 
@@ -257,15 +257,22 @@ used the VPC-connected CodeBuild runner. It observed `eks-platform-demo`
 `Active`, Helm release `phase2` `deployed`, successful rollout,
 `availableReplicas: 1`, and pod `1/1 Running` with the published image.
 The API remains restricted to `49.206.19.153/32`. PR #2's four required checks
-passed. The workflow uses `--atomic --wait` and checks rollout status, but the
-failed-rollout/Helm rollback behavior has not been exercised.
+passed. The workflow uses `--rollback-on-failure --wait`, checks rollout
+status, and does not suppress Helm's nonzero exit. On 2026-12-16, an isolated
+temporary release `rollback-test` was installed with the known-good image,
+then upgraded to nonexistent tag `rollback-test-missing-20261216`. Helm
+4.3.3 returned exit code `1`; history recorded revision 2 as failed and
+revision 3 as deployed with `rollback_revision: 1`. The original image tag was
+restored and the temporary deployment became Ready. The active `phase2` release
+remained unchanged with pod `1/1 Running`, and the temporary release was
+removed.
 
 ### Exit decision
 
-**Blocked** only on a controlled failed-rollout/rollback exercise. The normal
-source-to-ECR-to-EKS path, immutable digest, readiness, OIDC restriction, and
-protected-check requirements are verified. Do not inject a failing deployment
-into the active release without explicit approval.
+**Pass**. The normal source-to-ECR-to-EKS path, immutable digest, readiness,
+OIDC restriction, protected-check requirements, and isolated failed-rollout
+rollback behavior are verified. The active `phase2` release was not used for
+failure injection.
 
 ## Phase 6 - Workload hardening and recovery
 
@@ -280,17 +287,18 @@ into the active release without explicit approval.
 - [ ] Pods have no AWS permissions by default.
 - [ ] If Pod Identity is in scope, allowed operations succeed and out-of-scope
   operations are denied for the dedicated role/resource.
-- [ ] An intentionally failed or unhealthy release is detected and rolled back
+- [x] An intentionally failed or unhealthy release is detected and rolled back
   to a known-good chart/image revision.
 - [ ] The stateless recovery boundary is documented; no nonexistent app-data
   backup is claimed.
 
 ### Evidence
 
-Record rendered/deployed workload settings, allowed/denied network and IAM
-checks, rollout failure/rollback details, and post-rollback readiness. Mark
-Pod Identity **Not applicable** when the app has no AWS API need and document
-that decision.
+The isolated Helm rollback exercise recorded in Phase 5 verified failure
+detection, rollback to the known-good image, and post-rollback readiness. No
+failure was injected into the active `phase2` release. Record remaining
+workload settings, allowed/denied network and IAM checks, and mark Pod Identity
+**Not applicable** if the app has no AWS API need.
 
 ### Exit decision
 

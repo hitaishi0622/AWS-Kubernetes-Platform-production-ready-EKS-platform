@@ -211,7 +211,8 @@ and one pod in `1/1 Running` state. The API allow-list remains restricted to
 `49.206.19.153/32`.
 
 The user chose zero required PR approvals and no required environment reviewers;
-both are recorded deviations from the original review policy. The failed
-rollout/rollback path has not been exercised. The infrastructure role remains
-unpermissioned, and the node root volume is unencrypted; the lab is not
-production-ready.
+both are recorded deviations from the original review policy. A controlled
+rollback test on a temporary release restored its known-good image after an
+intentionally failed upgrade; the active `phase2` release remained unchanged.
+The infrastructure role remains unpermissioned, and the node root volume is
+unencrypted; the lab is not production-ready.

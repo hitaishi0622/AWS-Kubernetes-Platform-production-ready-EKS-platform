@@ -249,7 +249,9 @@ These production choices depend on service availability, data sensitivity, compl
   resources and destructive IAM actions. A scoped policy and explicit
   authorization are still required before GitHub can provision infrastructure.
 - The budget notification's email confirmation is not observable from the
-  Budgets API. The failed-rollout/Helm rollback path has not been exercised.
+  Budgets API. A controlled rollback test on a temporary release restored its
+  known-good image after an intentionally failed upgrade; the active `phase2`
+  release remained unchanged.
 - GitHub `main` requires PRs, zero approvals, no bypass, and all four PR checks.
   The `eks-publish`/`eks-lab` environments are restricted to `main` with no
   required reviewers, per the user's choice. The user selected zero required

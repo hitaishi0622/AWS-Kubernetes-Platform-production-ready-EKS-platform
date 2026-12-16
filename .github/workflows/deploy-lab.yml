@@ -110,7 +110,7 @@ jobs:
             --namespace "${EKS_NAMESPACE}" \
             --wait \
             --timeout 10m \
-            --atomic \
+            --rollback-on-failure \
             --set namespace.create=false \
             --set "image.repository=${ECR_REGISTRY}/${ECR_REPOSITORY}" \
             --set "image.tag=${IMAGE_TAG}" \

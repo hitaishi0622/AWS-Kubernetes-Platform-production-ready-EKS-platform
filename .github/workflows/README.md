@@ -20,7 +20,8 @@ image before reporting success.
 `deploy-lab.yml` is manual-only and requires the `eks-lab` GitHub environment.
 It accepts an immutable image tag, assumes the separate
 `eks-platform-lab-cluster-deploy` role, verifies ECR, updates kubeconfig,
-deploys the Helm chart, waits for rollout, and verifies pod readiness.
+deploys the Helm chart with `--rollback-on-failure`, waits for rollout, and
+verifies pod readiness.
 The job runs on the ephemeral AWS CodeBuild runner in the VPC so it can reach
 the restricted EKS API through private networking. For a new environment, the
 runner project must be enabled in Terraform after its GitHub CodeConnections
@@ -43,6 +44,8 @@ workflow was then manually run from `main` (run #6) and published image tag
 The manual deployment (run #1) succeeded on the VPC-connected CodeBuild runner:
 Helm release `phase2` is `deployed` in `eks-platform-demo`, and its pod is
 `1/1 Running`. The EKS public API remains restricted to the approved `/32`.
+A controlled rollback test on an isolated temporary release also succeeded;
+the failed upgrade rolled back automatically and `phase2` remained unchanged.
 Both environments allow only `main` and have no required reviewers, per user
 choice. The `main` branch requires PRs with zero approvals, no bypass, and the
 four PR workflow checks. The publisher's push trigger is limited to app and
