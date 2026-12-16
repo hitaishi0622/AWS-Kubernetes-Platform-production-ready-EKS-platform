@@ -15,15 +15,16 @@ operational requirements have been independently defined and validated.
 
 ## Current baseline
 
-- No VPC/EKS or application infrastructure exists. The Phase 0 AWS Budget alert
-  is configured, but no cluster or workload has been provisioned.
-- The workspace contains planning documents and a local Phase 1 app scaffold.
-  A local Git repository is initialized on `main` with the confirmed GitHub
-  remote configured.
+- Phases 0-5 implementation is on the local `phase0-5-completion` branch.
+  Changes are uncommitted; the remote `main` still points to
+  `de40aa8c57af2855f3cef5bb0c676dcff64c2e63`.
 - Python 3.12.10 was installed with the user's approval. The sample app uses
   only the standard library; its four HTTP integration tests pass.
-- The GitHub repository is public and `main` tracks `origin/main`. The Phase 1
-  scaffold commit is published; remote branch protection is not configured.
+- The GitHub repository is public. Remote `main` now requires PRs with zero
+  approvals and disallows bypass/force-push/deletion; required status checks
+  are not configured. GitHub reports no published Actions workflows/runs or
+  pull requests, and neither
+  `eks-publish` nor `eks-lab` environments exists.
 - AWS CLI profile `eks-project` uses IAM Identity Center SSO. Its assigned
   AdministratorAccess permissions are broad; verify account isolation before
   provisioning and use narrower roles for routine automation.
@@ -38,33 +39,56 @@ operational requirements have been independently defined and validated.
 - Phase 0 choices: USD 40/month alert, Python app, accepted two-AZ/private-node/
   one-NAT/no-public-load-balancer lab topology, and the repository
   `https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform`
-  (public; `main` is published but not protected).
-- GitHub/AWS policy selected: protect `main`, require PR review/checks, keep PR
-  workflows credential-free, use narrowly scoped OIDC from approved refs,
-  manually trigger and approve Terraform apply/destroy, publish images after
-  merge, and manually trigger lab deployments.
+  (public; `main` is published and requires PRs).
+- GitHub/AWS policy selected: protect `main`, keep PR workflows
+  credential-free, use narrowly scoped OIDC, manually trigger Terraform
+  apply/destroy, publish images after merge, and manually trigger lab
+  deployments. The user chose zero required PR approvals and no external
+  reviewer; record this as a deliberate deviation from the original PR-review
+  policy. The `main` PR rule is configured; required checks and environment
+  restrictions remain pending.
 - AWS Budget `eks-platform-lab-monthly-cost` is configured in the Budgets API
   region `us-east-1`: USD 40/month, actual alerts at 50%, 80%, and 100%, and a
-  100% forecast alert. Confirm the subscription if AWS prompts for it; do not
-  trigger spending just to test an alert threshold.
+  100% forecast alert. AWS reports one email subscriber for each threshold;
+  its API does not expose email-confirmation status. Do not trigger spending
+  just to test an alert threshold.
 - AWS's [published EKS pricing](https://aws.amazon.com/eks/pricing/) lists a
   standard-support fee of USD 0.10 per cluster-hour (approximately USD 73 for
-  730 hours, checked 2026-12-14), before other charges. The cluster must not
-  run continuously under this budget. Free Tier/credit eligibility remains
-  unverified because the account-plan API returned no record; the user chose
-  the conservative assumption of no credits.
+  730 hours, checked 2026-12-16), before other charges. AWS Price List values
+  for `eu-north-1` on 2026-12-16 are USD 0.0216/hour for Linux `t3.small`,
+  USD 0.046/hour for NAT Gateway, USD 0.005/hour for its in-use public IPv4,
+  and USD 0.0836/GiB-month for gp3. The live node root volume is 20 GiB.
+  A script-based estimate is about USD 0.70 for four hours and USD 127.67 for
+  730 hours with one cluster, one node, one NAT Gateway, one public IPv4, and
+  20 GiB gp3. NAT data processing, internet/cross-AZ transfer, CodeBuild time,
+  ECR, S3 state versions, and CloudWatch logs are excluded. The account-plan
+  API returned no credit record; use the no-credit assumption.
 
-Phase 0 status: decisions and the monitoring-only budget alert are complete.
-Cost planning assumes no credits and an ephemeral runtime. No VPC/EKS or
-application infrastructure has been provisioned; the budget alert is the only
-project AWS resource. Implement the accepted branch/provisioning controls and
-review exact node/network costs before the first Terraform apply.
+Phase 0 status: account, region, USD 40 alert budget, app, topology, and
+no-credit assumption are recorded. The cost estimate is documented; email
+subscription confirmation is not observable through Budgets API. The user
+selected zero PR approvals. Phase 0 remains blocked until the budget
+notification is confirmed if required and deployment-environment restrictions
+are configured and recorded.
 
 Phase 1 status: the Python service, HTTP tests, `.gitignore`, README, and phase
 directory structure are implemented. The tests and live endpoint smoke test
-pass. The initial scaffold commit is published to `main`. Branch protection
-and hosted-runner verification remain pending; required status checks depend
-on the CI workflow being added in a later phase.
+pass. The initial scaffold commit is published to `main`. Hosted-runner
+verification remains pending.
+
+Phase 2 implementation status: the container definition, Helm chart, and
+credential-free pull-request workflow are implemented locally. Local app tests,
+Helm lint/render, and Terraform format/validation pass. GitHub has no published
+workflows, pull requests, or workflow runs, so hosted-runner image build and
+CI evidence are pending.
+
+Phase 3 implementation status: the state bucket, VPC, EKS, ECR, and OIDC roles
+are live. Terraform format and validation pass, and the cluster endpoint remains
+restricted. The infrastructure role has no attached permissions. A generated
+Autopilot baseline was not attached because it includes wildcard-resource and
+destructive IAM actions; do not use it as-is. The intended policy still needs
+review and explicit authorization. `main` now requires PRs, but status checks
+and environment restrictions are pending.
 
 ## Phase 0 - Confirm prerequisites and approve a cost envelope
 
@@ -204,6 +228,14 @@ Deliverables:
 Exit gate: cluster, nodes, network, and access checks succeed, and no
 unintended public endpoint or worker exposure exists.
 
+Phase 4 implementation status: the reviewed plan was applied in account
+`237468938923`, region `eu-north-1`, on 2026-12-16. The cluster
+`eks-platform-lab` is Active on Kubernetes `1.37`, with one Ready
+`t3.small` node, private worker placement, CoreDNS, kube-proxy, and VPC CNI
+Active, and an operator-restricted public API CIDR. The cluster used remote
+S3 state and no resources outside the reviewed plan were added. Billing data
+is still estimated/delayed; recheck Cost Explorer after teardown.
+
 ## Phase 5 - Build, publish, and deploy through GitHub Actions
 
 Tasks:
@@ -226,6 +258,19 @@ Deliverables:
 Exit gate: a reviewed change deploys successfully without static AWS
 credentials, and an unauthorized branch/repository cannot assume deployment
 permissions.
+
+Phase 5 implementation status: local workflows use OIDC and separate
+image-publish and namespace-scoped deploy roles. The deploy role has ECR
+`DescribeImages` access scoped to `eks-platform-sample`; the pre-created
+`eks-platform-demo` namespace is checked and not managed by Helm. The
+deployment runner is an ephemeral CodeBuild project in private VPC subnets and
+its GitHub workflow-job webhook is ACTIVE. GitHub `main` requires PRs with zero
+approvals and no bypass, but status checks are not configured; there are no
+published workflows, runs, PRs, or environments. ECR is empty and
+the namespace has no image, Helm release, or workload. The local publish/deploy
+jobs now reject refs other than `main` and repositories other than the expected
+repository before obtaining AWS credentials. The live source-to-ECR-to-EKS
+path remains unverified.
 
 ## Phase 6 - Harden the workload and exercise recovery
 
@@ -340,12 +385,17 @@ the lab alone does not satisfy this gate.
 
 ## Immediate next actions
 
-1. Add and verify the Phase 2 pull-request CI workflow on a GitHub-hosted runner.
-2. Set branch protection on published `main` after deciding the approving-review
-   requirement and making CI status checks available.
-3. Confirm the configured budget notification subscription if AWS prompts for
-   confirmation; do not spend money to trigger a test alert.
-4. Choose a cost-reviewed
-   dashboard/metrics option.
-5. Before each Terraform apply, estimate the actual lab duration and
-   node/network choices; the USD 40 alert is not a spending cap.
+1. Review the local changes and run all checks, then publish the feature branch
+   and open a PR. The user chose zero required PR approvals; required checks
+   must still pass before merge.
+2. After publishing the PR workflow, configure its passing status checks as
+   required on `main`. Configure `eks-publish`/`eks-lab` to allow only `main`;
+   decide whether an environment approval is required before enabling image
+   publishing or deployment.
+3. Keep the Terraform infrastructure role unpermissioned until its generated
+   baseline is safely narrowed and the user explicitly authorizes attaching it.
+4. After the PR checks pass and it is merged, publish an immutable image and
+   deploy within the approved lab window; verify the image digest, Helm
+   revision, and pod readiness.
+5. Stop/destroy the lab within the approved runtime and record the remaining
+   state bucket/resource inventory. A budget alert is not a spending cap.

@@ -1,0 +1,5 @@
+bucket       = "eks-platform-state-237468938923"
+key          = "aws-kubernetes-platform/lab/terraform.tfstate"
+region       = "eu-north-1"
+encrypt      = true
+use_lockfile = true

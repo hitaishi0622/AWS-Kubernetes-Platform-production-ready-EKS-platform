@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "eks-platform-sample.fullname" . }}
+  namespace: {{ .Values.namespace.name }}
+  labels:
+    {{- include "eks-platform-sample.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    {{- include "eks-platform-sample.selectorLabels" . | nindent 4 }}

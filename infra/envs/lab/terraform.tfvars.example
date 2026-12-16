@@ -1,0 +1,16 @@
+region = "eu-north-1"
+owner  = "hitaishi"
+
+# Replace with the operator's approved public IPv4 /32 CIDR.
+endpoint_public_access_cidrs = ["49.206.19.153/32"]
+
+# Optional named SSO role ARNs that receive cluster administrator access.
+human_role_arns = []
+
+# Leave empty until a reviewed IAM policy is generated from the Terraform plan.
+# The lab infrastructure role has no permissions until a narrow policy is attached.
+infrastructure_managed_policy_arns = []
+
+# Set true only after authorizing the GitHub CodeConnections app in the AWS
+# console. CodeBuild runner project/webhook creation requires AVAILABLE state.
+enable_deploy_runner = false

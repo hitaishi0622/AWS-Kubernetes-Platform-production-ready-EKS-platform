@@ -1,6 +1,196 @@
 # Terraform infrastructure
 
-Terraform will be added after the account, region, budget, identity, and
-provisioning gates are reviewed. The approved workload region is `eu-north-1`.
-Use an explicit manual plan/apply/destroy flow from protected `main`; never
-apply an unreviewed plan or commit state and credentials.
+Terraform defines the state bootstrap, lab network, EKS, ECR, OIDC roles, and
+CodeBuild deployment runner. The lab infrastructure is already applied in
+account `237468938923` and region `eu-north-1`; this file distinguishes that live
+state from the workflow and policy work that is still pending.
+
+## Layout
+
+- `bootstrap/` creates the versioned, encrypted S3 Terraform state bucket.
+- `envs/lab/` composes the VPC, EKS, ECR, and IAM modules.
+- `modules/vpc/` creates a two-AZ VPC, public/private subnets, one NAT gateway,
+  routes, and tags.
+- `modules/eks/` creates the Standard-mode cluster, managed node group,
+  pinned add-ons, and cluster access entries.
+- `modules/ecr/` creates an immutable, scan-on-push repository with retention.
+- `modules/iam/` creates the GitHub OIDC provider and separate infrastructure,
+  image-publish, and cluster-deploy roles.
+
+The EKS public API endpoint is enabled only with explicit public CIDR values.
+The lab rejects `0.0.0.0/0` and requires at least one operator CIDR.
+
+## State setup
+
+Create a globally unique S3 bucket before initializing the lab environment.
+The bootstrap configuration uses AES256 encryption, versioning, public-access
+blocks, and bucket-owner controls. Native S3 state locking is configured with
+Terraform `use_lockfile`; DynamoDB is not required.
+
+```powershell
+Set-Location infra/bootstrap
+terraform init -backend=false -input=false
+terraform fmt -check
+terraform validate
+terraform plan
+# Apply only after the state-bucket plan is reviewed.
+terraform apply
+```
+
+Copy `envs/lab/backend.hcl.example` to `backend.hcl`, set the unique bucket
+name, and initialize the lab environment:
+
+```powershell
+Set-Location ../envs/lab
+Copy-Item backend.hcl.example backend.hcl
+terraform init -backend-config=backend.hcl -reconfigure
+```
+
+Do not commit `terraform.tfstate`, `.terraform/`, plan files, kubeconfig,
+credentials, or real `terraform.tfvars`.
+
+## Required review inputs
+
+Copy `terraform.tfvars.example` to `terraform.tfvars` and replace the sample
+operator CIDR. Set human SSO role ARNs explicitly. The infrastructure role
+currently has no attached managed or inline permissions. An isolated
+no-refresh plan was analyzed with IAM Policy Autopilot; its baseline included
+four wildcard-resource statements and destructive IAM actions despite
+describing only resource creation. It was not attached or applied, and its
+temporary plan files were removed. Do not attach that baseline. Generate and
+review a scoped policy from the actual intended Terraform changes, then obtain
+explicit authorization before attaching it.
+
+Current verified pins:
+
+- Region: `eu-north-1`
+- Kubernetes: `1.37`
+- VPC CNI: `v1.23.4-eksbuild.1`
+- CoreDNS: `v1.14.7-eksbuild.44`
+- kube-proxy: `v1.37.0-eksbuild.48`
+- Node default: `t3.small`
+- Bounds: `1` minimum, `1` desired, `2` maximum
+- NAT: one shared NAT gateway
+
+Versions were checked through the AWS CLI on 2026-12-16. Re-check them before
+any future apply because AWS-supported versions and add-on builds can change.
+
+## Plan and apply
+
+Before any follow-on apply:
+
+1. Confirm the account/profile and region.
+2. Review the backend bucket and access controls.
+3. Replace the example public CIDR with the approved operator `/32` or `/32`
+   range.
+4. Run `terraform plan -out=phase3.tfplan`.
+5. Review creates/replacements/deletes, public exposure, role trust subjects,
+   and EKS/add-on versions.
+6. Estimate EKS, EC2, EBS, NAT, public IPv4, ECR, and state charges.
+7. Apply only from protected `main` using the approved infrastructure identity
+   and an explicit change approval. `main` now requires PRs but has no required
+   status checks yet; keep the infrastructure workflow disabled.
+
+## Phase 4 applied state
+
+The lab was provisioned in account `237468938923`, region `eu-north-1`, on
+2026-12-16:
+
+- Cluster: `eks-platform-lab`, Kubernetes `1.37`, Standard mode
+- VPC: `10.20.0.0/16`
+- Private subnets: `10.20.128.0/20`, `10.20.144.0/20`
+- Public subnets: `10.20.0.0/20`, `10.20.16.0/20`
+- NAT gateway: `nat-0d74e4b6f77bbc38e`
+- Public API CIDR: `49.206.19.153/32`
+- Node group: `t3.small`, `1/1/2`, private subnet placement
+- ECR: `eks-platform-sample`
+- Terraform state: `eks-platform-state-237468938923`
+
+The kubeconfig is stored locally as `eks-platform-lab.kubeconfig` and ignored
+by Git. Keep the cluster running only for planned exercises and destroy it
+before the approved runtime is exceeded.
+
+## GitHub deployment runner
+
+The deployment workflow uses an ephemeral AWS CodeBuild-hosted GitHub Actions
+runner in the VPC's private subnets. It can reach the EKS private endpoint
+without changing the public API CIDR allow-list. The runner has no ingress
+rules; CodeBuild uses the existing NAT gateway for GitHub/AWS API egress.
+CodeBuild charges accrue while runner jobs execute, and NAT charges continue
+while the lab VPC exists.
+
+The Terraform-created GitHub CodeConnections connection may be `PENDING`
+until authorized through the AWS Developer Tools console. A connection with
+`AVAILABLE` status does not by itself prove it is associated with the intended
+GitHub App installation. Before enabling the webhook:
+
+1. Open AWS Console -> Developer Tools -> Settings -> Connections in
+   `eu-north-1`.
+2. Verify that the connection was completed using the GitHub account or
+   organization that owns the project repository and the intended AWS Connector
+   for GitHub installation.
+3. If an `AVAILABLE` connection was authorized with the wrong GitHub identity
+   or token, do not try to relink it in place. Create a replacement connection
+   through the console, select or install the AWS Connector for GitHub for this
+   repository only, and accept its requested webhook permission. Keep the
+   existing connection until the replacement is verified and the CodeBuild
+   project has been migrated.
+4. Confirm the selected connection reports `AVAILABLE`:
+
+   ```powershell
+   aws codeconnections get-connection `
+     --connection-arn arn:aws:codeconnections:eu-north-1:237468938923:connection/256386ef-7853-4b33-8d62-584e58f11ca0 `
+     --profile eks-project `
+     --region eu-north-1
+   ```
+
+5. Set `enable_deploy_runner = true` in the local `terraform.tfvars` to create
+   the CodeBuild project. If using a replacement connection, also set
+   `deploy_runner_connection_arn` to its ARN. The webhook remains disabled by
+   default; set `enable_deploy_runner_webhook = true` only after repository
+   webhook permissions are confirmed, then review and apply the plan. The
+   webhook is filtered to the exact workflow; the workflow itself only runs the
+   deployment job on `main`.
+6. Protect `main` and restrict GitHub environment `eks-lab` to `main` before
+   running the workflow. Decide whether to require an environment reviewer
+   before enabling deployment; this is separate from the user's zero-approval
+   PR choice and is still unresolved.
+
+Keep the CodeBuild service role permissions limited to CloudWatch logs,
+temporary VPC network-interface management, and this one GitHub connection.
+The deployment workflow separately assumes its OIDC role for EKS and ECR
+operations.
+
+The current runner uses the AVAILABLE `new-connection-git` connection
+(`arn:aws:codeconnections:eu-north-1:237468938923:connection/256386ef-7853-4b33-8d62-584e58f11ca0`).
+Its GitHub webhook is active and scoped to the `Deploy lab release` workflow.
+The account also has an AVAILABLE connection ending in
+`1748d953-9156-41fd-bf89-14cf4c150a43`, but the live CodeBuild project does not
+use it.
+The `deploy_runner_connection_arn` Terraform output reports the connection
+selected by the runner, which may differ from the Terraform-created connection
+reported by `github_connection_arn`.
+
+## Workload namespace bootstrap
+
+Create the workload namespace with the cluster administrator identity before
+deployment:
+
+```powershell
+kubectl apply -f infra/k8s/namespace.yaml
+```
+
+The deploy role does not create cluster-scoped namespaces. Its workflow
+verifies this namespace exists and tells Helm not to render/manage it.
+
+## Phase 5 publication and deployment status
+
+GitHub currently reports no published Actions workflows, workflow runs, or
+pull requests. The local workflow files remain on `phase0-5-completion`;
+`main` requires PRs with zero approvals and no bypass, but no required status
+checks; neither `eks-publish` nor `eks-lab` exists yet. The
+ECR repository currently has no images, and `eks-platform-demo` has no Helm
+release or application pods. The user chose zero required PR approvals; record
+this as a deviation from the original review policy. Configure branch
+protection and the environment deployment-branch/approval policy before
+enabling privileged workflows.
