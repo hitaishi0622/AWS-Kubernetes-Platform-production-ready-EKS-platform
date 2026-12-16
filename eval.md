@@ -22,41 +22,57 @@ Do not waive a security, account, or cost gate to obtain a passing result.
 Retain evidence without credentials, secret values, kubeconfig contents, or
 unredacted sensitive Terraform state.
 
+### User-selected review deviation
+
+The user chose zero required PR approvals and no external reviewer. This
+deviates from the original PR-review policy. Required CI checks and protected
+deployment paths are still required; do not treat the absence of approvals as
+evidence that those controls are configured.
+
 ## Phase 0 - Prerequisites and cost envelope
 
 ### Criteria
 
-- [ ] Project AWS account isolation is confirmed, or provisioning is blocked.
-- [ ] Workload region, account/profile, budget ceiling, and alert recipient are
+- [x] Project AWS account isolation is confirmed, or provisioning is blocked.
+- [x] Workload region, account/profile, budget ceiling, and alert recipient are
   recorded.
-- [ ] Budget notification exists before long-lived infrastructure is created;
+- [x] Budget notification exists before long-lived infrastructure is created;
   stakeholders understand that it does not cap or stop spend.
-- [ ] Current cost assumptions and planned runtime are compatible with the
+- [x] Current cost assumptions and planned runtime are compatible with the
   monthly limit; an alert is not treated as a hard cap.
 - [ ] Budget notification subscriber is configured and confirmed if AWS
   requires confirmation; no test spend is created just to trigger an alert.
-- [ ] GitHub repository, organization, and protected-branch/environment
+- [x] GitHub repository, organization, and protected-branch/environment
   approach are recorded.
 - [ ] PR workflows have no AWS credentials; Terraform apply/destroy require a
   manual trigger from protected `main` and explicit review/approval.
-- [ ] Cost estimates use the confirmed credit status or an explicit
+- [x] Cost estimates use the confirmed credit status or an explicit
   no-credit assumption.
-- [ ] Sample app language and hosted-runner build approach are selected.
-- [ ] Major regional cost drivers and proposed lab topology are reviewed.
+- [x] Sample app language and hosted-runner build approach are selected.
+- [x] Major regional cost drivers and proposed lab topology are reviewed.
 
 ### Evidence
 
-Record the approved account/region decision, budget configuration, repository
-decision, cost estimate date/source, and reviewed topology. Do not include
-credentials or the budget recipient's email address in repository documents.
+Account `237468938923`, region `eu-north-1`, profile `eks-project`, USD 40
+monthly budget, Python sample, and the two-AZ/one-NAT/private-node topology are
+recorded. AWS Price List values checked 2026-12-16 include EKS Standard
+USD 0.10/cluster-hour, Stockholm `t3.small` Linux USD 0.0216/hour, NAT Gateway
+USD 0.046/hour, in-use public IPv4 USD 0.005/hour, and gp3 USD 0.0836/GiB-month.
+A Python calculation estimates USD 0.70 for four hours and USD 127.67 for
+continuous 730-hour operation with one 20 GiB gp3 node volume; variable data
+processing/transfer, CodeBuild, ECR, S3 state versions, and CloudWatch logs are
+excluded. Budgets reports one email subscriber for each alert but does not
+expose email-confirmation status. Do not include credentials or the recipient's
+email address in repository documents.
 
 ### Exit decision
 
-**Pass** only when account isolation, region, budget ceiling, repository,
-branch/deployment policy, credit/Free Tier status (or explicit no-credit
-assumption), notification subscription (confirmed if prompted), and
-cost-reviewed runtime are recorded. Otherwise **Blocked**; do not run
-Terraform apply.
+**Blocked**. The account, budget, cost model, no-credit assumption, and `main`
+PR rule are recorded. The notification confirmation cannot be verified through
+the Budgets API; the four PR checks are required and environment restrictions
+are set to `main` with no reviewers, per user choice. All required checks
+passed on the latest pushed commit; the current documentation update must pass
+its own rerun. Do not use the budget alert as a spending cap.
 
 ## Phase 1 - Repository and sample-service definition
 
@@ -92,76 +108,118 @@ infrastructure is required for this acceptance gate.
 
 - [ ] A GitHub-hosted runner builds the container image successfully without
   requiring Docker/WSL on the developer's machine.
-- [ ] Helm lint and template rendering pass with the lab values.
-- [ ] Rendered resources include the intended Deployment and ClusterIP Service,
+- [x] Helm lint and template rendering pass with the lab values.
+- [x] Rendered resources include the intended Deployment and ClusterIP Service,
   health probes, resource requests/limits, and configurable image reference.
-- [ ] Supported pod hardening defaults are present and compatible with the
+- [x] Supported pod hardening defaults are present and compatible with the
   application.
 - [ ] Pull-request checks run app tests, build, Terraform checks, and Helm
   checks as applicable.
-- [ ] Pull-request validation does not receive AWS deployment credentials.
+- [x] Pull-request validation does not receive AWS deployment credentials.
 
 ### Evidence
 
-Record the workflow run and commit, test/build status, Helm lint/template
-output, and a review of the rendered workload security/resource settings.
+Local validation on 2026-12-16 passed: four app integration tests, Helm lint
+and rendering, recursive Terraform formatting, and validation of bootstrap and
+lab Terraform configurations. Docker is unavailable locally. PR #1 is open and
+all four hosted checks passed on the implementation commit. The documentation
+follow-up must pass its own required-check run before merge.
 
 ### Exit decision
 
-**Pass** when a clean pull request passes all applicable checks with no AWS
-credentials. A local Docker installation is not an acceptance requirement.
+**Blocked** until the workflow is published in a PR and hosted checks pass
+without AWS credentials. A local Docker installation is not an acceptance
+requirement.
 
 ## Phase 3 - Terraform foundation and AWS identity model
 
 ### Criteria
 
-- [ ] Terraform formatting and validation pass for the selected configuration.
+- [x] Terraform formatting and validation pass for the selected configuration.
 - [ ] Remote state uses the approved encryption, versioning, access, and locking
   design; the main infrastructure does not silently use local state.
-- [ ] The plan describes the intended two-AZ VPC, private worker subnets, EKS,
+- [x] The plan describes the intended two-AZ VPC, private worker subnets, EKS,
   bounded managed node group, ECR, and tags.
-- [ ] The EKS endpoint is restricted to the approved access path; no
+- [x] The EKS endpoint is restricted to the approved access path; no
   unrestricted public CIDR is present.
 - [ ] Human, infrastructure, image-publishing, and cluster-deployment access
   are separated and scoped.
 - [ ] GitHub OIDC trust is restricted to the intended repository and approved
   refs/environments; long-lived AWS keys are not used.
-- [ ] ECR image tags are immutable and image retention/scanning choices are
+- [x] ECR image tags are immutable and image retention/scanning choices are
   documented with cost implications.
-- [ ] EKS and add-on versions are currently supported at implementation time.
+- [x] EKS and add-on versions are currently supported at implementation time.
 - [ ] A human reviews the plan, exposure, and estimated costs before any apply.
 
 ### Evidence
 
-Record Terraform format/validation output, a reviewed plan summary, backend
-configuration review, IAM/OIDC trust review, ECR settings, and the version
-compatibility check. Redact sensitive values from stored plan output.
+Terraform `fmt -check -recursive` and validation pass for both configurations.
+Live checks on 2026-12-16 found EKS `1.37`, active CoreDNS
+`v1.14.7-eksbuild.44`, VPC CNI `v1.23.4-eksbuild.1`, and kube-proxy
+`v1.37.0-eksbuild.48`; the public API is restricted to
+`49.206.19.153/32`, with private access enabled. The ECR repository is
+immutable, scan-on-push, and has lifecycle retention. The S3 state bucket is
+versioned, AES256-encrypted, and has public access blocked; Terraform uses
+native `use_lockfile`. The infrastructure role currently has no policy. An
+isolated no-refresh plan was analyzed by Autopilot, but its generated baseline
+had four wildcard-resource warnings and destructive IAM actions and was not
+attached. GitHub `main` requires PRs with zero approvals and all four PR checks;
+the referenced deployment environments are unconfigured. The current node's
+gp3 root volume is 20 GiB and
+reports `Encrypted=false`.
 
 ### Exit decision
 
-**Pass** when the configuration and access model are reviewed and the plan fits
-the approved cost ceiling. If any role, network exposure, or destructive plan
-is unclear, mark **Blocked**.
+**Blocked**. The live network and cluster satisfy the restricted-access
+requirements, but infrastructure-role permissions, GitHub protections, state
+access for the pipeline, and a reviewed policy/plan are incomplete. Do not
+attach the generated Autopilot baseline or enable Terraform automation.
 
 ## Phase 4 - Provisioning and cluster access
 
 ### Criteria
 
-- [ ] The applied resources match the approved Terraform plan; deviations are
+- [x] The applied resources match the approved Terraform plan; deviations are
   explained and approved.
-- [ ] VPC routes and subnets match the design; worker nodes have no public
+- [x] VPC routes and subnets match the design; worker nodes have no public
   IPv4 addresses.
-- [ ] Node group min/desired/max values are bounded as approved.
-- [ ] The EKS endpoint remains restricted to intended operators.
-- [ ] Intended operator access works; unauthorized identity access is denied.
-- [ ] Nodes and core cluster add-ons report healthy/ready status.
-- [ ] Project/environment/owner/expiry tags are present where supported.
-- [ ] Actual provisioned resource categories and cost assumptions are recorded.
+- [x] Node group min/desired/max values are bounded as approved.
+- [x] The EKS endpoint remains restricted to intended operators.
+- [x] Intended operator access works; unauthorized identity access is denied.
+- [x] Nodes and core cluster add-ons report healthy/ready status.
+- [x] Project/environment/owner/expiry tags are present where supported.
+- [x] Actual provisioned resource categories and cost assumptions are recorded.
 
 ### Evidence
 
-Record the apply result, resource inventory, access checks, node/add-on health,
-and any deviations. Do not store kubeconfig secrets or credentials.
+The reviewed Terraform plan added 38 resources and was applied without
+destructive changes. The first apply reconciled successfully after one
+duplicate-bootstrap access-entry failure; a live refresh found no remaining
+configuration drift. The state bucket is versioned, encrypted, and private.
+
+AWS account `237468938923` has cluster `eks-platform-lab` ACTIVE in
+`eu-north-1` on Kubernetes `1.37`. The public API endpoint is restricted to
+`49.206.19.153/32`. The VPC is `10.20.0.0/16`, private subnets are
+`10.20.128.0/20` and `10.20.144.0/20`, and private-route traffic exits through
+NAT gateway `nat-0d74e4b6f77bbc38e`. The worker is EC2 instance
+`i-014b8892438c5d24d` in a private subnet with no public IPv4 address.
+The node group is ACTIVE with `1/1/2` min/desired/max and `t3.small` instances.
+CoreDNS `v1.14.7-eksbuild.44`, VPC CNI `v1.23.4-eksbuild.1`, and kube-proxy
+`v1.37.0-eksbuild.48` report ACTIVE. The node and all core pods report Ready/
+Running.
+
+The intended SSO administrator entry has `AmazonEKSClusterAdminPolicy`.
+`kubectl` access succeeded. A credential with no access entry was denied with
+`Unauthorized`. ECR `eks-platform-sample` uses immutable tags and Terraform
+configures scan-on-push.
+
+The current AWS Budget calculation reported `$0.00` actual and forecast spend
+at 2026-12-16 22:12 IST; billing data can be delayed, so this is not a final
+bill. The price-based estimate for the actual cluster, one node, NAT, public
+IPv4, and 20 GiB gp3 volume is about `$0.70` for four hours, excluding variable
+data transfer and service charges listed in Phase 0. The approved maximum lab
+duration was four hours. The node root volume is not encrypted, a lab-only
+limitation to address before production use.
 
 ### Exit decision
 
@@ -175,12 +233,12 @@ application deployment.
 
 - [ ] A protected workflow builds and publishes an image tagged with an
   immutable commit SHA or release identifier.
-- [ ] GitHub OIDC authenticates the workflow with short-lived credentials;
+- [x] GitHub OIDC authenticates the workflow with short-lived credentials;
   static AWS keys are absent.
 - [ ] The published ECR image and digest match the workflow's build.
-- [ ] The deploy role is separate from the image-publish role and has only
+- [x] The deploy role is separate from the image-publish role and has only
   required cluster deployment permissions.
-- [ ] Deployment explicitly targets the approved account, region, cluster, and
+- [x] Deployment explicitly targets the approved account, region, cluster, and
   namespace.
 - [ ] Helm deployment completes and Kubernetes reports the workload Ready.
 - [ ] A failed rollout fails the workflow and leaves enough evidence to
@@ -189,13 +247,27 @@ application deployment.
 
 ### Evidence
 
-Record PR and deployment workflow run IDs, commit, image tag/digest, target
-cluster/namespace, Helm revision, and rollout status. Exclude credentials.
+The local `publish-image.yml` and `deploy-lab.yml` use OIDC and contain no
+static AWS credentials. The publish workflow uses a commit-SHA tag; the deploy
+workflow is manual, verifies ECR, uses Helm `--atomic --wait`, and checks
+rollout/pod readiness. Both jobs now have job-level guards for the expected
+repository and `main` before any AWS credentials are requested.
+
+The live deploy IAM role has `eks:DescribeCluster` and repository-scoped
+`ecr:DescribeImages`; its EKS edit access is scoped to namespace
+`eks-platform-demo`. The CodeBuild runner and webhook are live. GitHub currently
+reports the first PR workflow run in progress and no environments; `main`
+requires PRs with zero approvals and all four PR checks. ECR
+has no images, and the namespace has no Helm release or pods. The zero-approval
+PR choice is a documented deviation; the user chose no environment reviewers.
+No end-to-end source-to-ECR-to-EKS run has occurred.
 
 ### Exit decision
 
-**Pass** when a reviewed change completes the documented source-to-ECR-to-EKS
-path and the deployed image can be traced to its source commit.
+**Blocked** until the workflows are published, protected checks/environments
+are configured, an immutable image digest is verified, and the workload is
+deployed and observed Ready. The failed-rollout/rollback behavior must also be
+exercised or explicitly left pending.
 
 ## Phase 6 - Workload hardening and recovery
 

@@ -22,6 +22,9 @@ kubeconfig
 *.tfstate
 *.tfstate.*
 *.tfplan
+*.tfvars
+!*.tfvars.example
+backend.hcl
 crash.log
 override.tf
 override.tf.json
@@ -33,3 +36,5 @@ override.tf.json
 .idea/
 dist/
 build/
+rendered-manifests.yaml
+*.tar

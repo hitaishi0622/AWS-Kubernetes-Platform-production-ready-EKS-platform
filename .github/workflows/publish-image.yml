@@ -1,0 +1,83 @@
+name: Publish immutable image
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-main-image
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-north-1
+  AWS_ACCOUNT_ID: "237468938923"
+  ECR_REPOSITORY: eks-platform-sample
+  ECR_REGISTRY: 237468938923.dkr.ecr.eu-north-1.amazonaws.com
+
+jobs:
+  publish:
+    name: Build and publish to ECR
+    if: github.ref == 'refs/heads/main' && github.repository == 'hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform'
+    runs-on: ubuntu-latest
+    environment: eks-publish
+    steps:
+      - name: Check out protected main
+        uses: actions/checkout@v4
+
+      - name: Reject unapproved ref
+        shell: bash
+        run: |
+          test "${GITHUB_REF}" = "refs/heads/main"
+          test "${GITHUB_REPOSITORY}" = "hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform"
+
+      - name: Set immutable image tag
+        id: image
+        shell: bash
+        run: |
+          echo "tag=${GITHUB_SHA}" >> "${GITHUB_OUTPUT}"
+          echo "image=${ECR_REGISTRY}/${ECR_REPOSITORY}:${GITHUB_SHA}" >> "${GITHUB_OUTPUT}"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::237468938923:role/eks-platform-lab-image-publish
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-image-${{ github.run_id }}
+
+      - name: Verify assumed publish role
+        run: aws sts get-caller-identity
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Re-authenticate to ECR
+        run: aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${ECR_REGISTRY}"
+
+      - name: Build and push immutable image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          provenance: true
+          sbom: true
+          tags: |
+            ${{ steps.image.outputs.image }}
+
+      - name: Verify pushed image
+        shell: bash
+        run: |
+          IMAGE_JSON="$(aws ecr describe-images \
+            --repository-name "${ECR_REPOSITORY}" \
+            --region "${AWS_REGION}" \
+            --image-ids imageTag="${{ steps.image.outputs.tag }}" \
+            --output json)"
+          test -n "${IMAGE_JSON}"
+          echo "Published image: ${{ steps.image.outputs.image }}"
+          echo "${IMAGE_JSON}" >> "${GITHUB_STEP_SUMMARY}"

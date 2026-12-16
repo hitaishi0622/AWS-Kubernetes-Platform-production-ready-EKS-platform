@@ -1,0 +1,135 @@
+name: Deploy lab release
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Immutable commit SHA or image tag already published to ECR
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-eks-platform-lab
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-north-1
+  AWS_ACCOUNT_ID: "237468938923"
+  EKS_CLUSTER_NAME: eks-platform-lab
+  EKS_NAMESPACE: eks-platform-demo
+  ECR_REPOSITORY: eks-platform-sample
+  ECR_REGISTRY: 237468938923.dkr.ecr.eu-north-1.amazonaws.com
+
+jobs:
+  deploy:
+    name: Helm deploy and rollout
+    if: github.ref == 'refs/heads/main' && github.repository == 'hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform'
+    runs-on: codebuild-eks-platform-lab-deploy-runner-${{ github.run_id }}-${{ github.run_attempt }}
+    environment: eks-lab
+    steps:
+      - name: Check out approved main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Reject unapproved ref or repository
+        shell: bash
+        run: |
+          test "${GITHUB_REF}" = "refs/heads/main"
+          test "${GITHUB_REPOSITORY}" = "hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform"
+
+      - name: Validate immutable image tag
+        shell: bash
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          test -n "${IMAGE_TAG}"
+          test "${IMAGE_TAG}" != "latest"
+          if [[ "${IMAGE_TAG}" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            exit 0
+          fi
+          if [[ "${IMAGE_TAG}" =~ ^[0-9A-Za-z][0-9A-Za-z_.-]{0,127}$ ]]; then
+            exit 0
+          fi
+          echo "Invalid image tag" >&2
+          exit 1
+
+      - name: Configure AWS deployment credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::237468938923:role/eks-platform-lab-cluster-deploy
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-deploy-${{ github.run_id }}
+
+      - name: Verify deployment role
+        run: |
+          aws sts get-caller-identity
+          aws eks describe-cluster \
+            --name "${EKS_CLUSTER_NAME}" \
+            --region "${AWS_REGION}" \
+            --query "cluster.{name:name,status:status,arn:arn}" \
+            --output table
+
+      - name: Verify ECR image exists
+        shell: bash
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          aws ecr describe-images \
+            --repository-name "${ECR_REPOSITORY}" \
+            --region "${AWS_REGION}" \
+            --image-ids imageTag="${IMAGE_TAG}" \
+            --output table
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: v1.37.3
+
+      - name: Configure kubeconfig
+        run: |
+          aws eks update-kubeconfig \
+            --name "${EKS_CLUSTER_NAME}" \
+            --region "${AWS_REGION}" \
+            --kubeconfig "${RUNNER_TEMP}/eks-platform-lab.kubeconfig"
+
+      - name: Deploy Helm release
+        env:
+          KUBECONFIG: ${{ runner.temp }}/eks-platform-lab.kubeconfig
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          kubectl get namespace "${EKS_NAMESPACE}"
+          helm upgrade --install phase2 chart \
+            --namespace "${EKS_NAMESPACE}" \
+            --wait \
+            --timeout 10m \
+            --atomic \
+            --set namespace.create=false \
+            --set "image.repository=${ECR_REGISTRY}/${ECR_REPOSITORY}" \
+            --set "image.tag=${IMAGE_TAG}" \
+            --set "image.pullPolicy=IfNotPresent"
+
+      - name: Verify deployment readiness
+        env:
+          KUBECONFIG: ${{ runner.temp }}/eks-platform-lab.kubeconfig
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          kubectl rollout status deployment/phase2-eks-platform-sample \
+            --namespace "${EKS_NAMESPACE}" \
+            --timeout=10m
+          kubectl get deployment phase2-eks-platform-sample \
+            --namespace "${EKS_NAMESPACE}" \
+            --output yaml
+          kubectl get pods \
+            --namespace "${EKS_NAMESPACE}" \
+            --selector app.kubernetes.io/instance=phase2 \
+            --output wide
+          echo "Chart: phase2"
+          echo "Image: ${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"

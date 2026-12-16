@@ -1,7 +1,7 @@
 # AWS Kubernetes Platform Architecture
 
-**Status:** Proposed learning-lab architecture
-**Last updated:** 2026-12-14 (Asia/Calcutta)
+**Status:** Implemented learning-lab foundation; GitHub publication and workload deployment pending
+**Last updated:** 2026-12-16 (Asia/Calcutta)
 **Related documents:** [`PROBLEM-STATEMENT.md`](PROBLEM-STATEMENT.md), [`PROJECT-CONTEXT.md`](PROJECT-CONTEXT.md), [`implementation-plan.md`](implementation-plan.md), [`edgecase.md`](edgecase.md), [`eval.md`](eval.md)
 
 ## 1. Purpose
@@ -51,8 +51,9 @@ The diagram shows logical relationships, not every AWS-managed control-plane con
 - The approved workload region is `eu-north-1`. Do not rely on the CLI default `us-east-1`; set the workload region explicitly in Terraform and deployment workflows.
 - Keep IAM Identity Center's home region (`eu-north-1`) distinct from the workload region where relevant.
 - Require an explicit Terraform environment/region input and apply consistent project, environment, owner, and expiry tags.
-- A USD 40/month monitoring-only AWS Budget is configured in `us-east-1`, with actual-spend notifications at 50%, 80%, and 100%, plus a 100% forecast notification. Confirm the subscription if AWS prompts for it; do not create spend just to test a threshold. Budget alerts can be delayed and do not stop resources.
-- AWS's [published EKS pricing](https://aws.amazon.com/eks/pricing/) lists a standard-support cluster fee of USD 0.10 per cluster-hour, or approximately USD 73 for 730 hours/month, before worker, NAT, storage, IP, data transfer, and observability charges (checked 2026-12-14). The approved budget therefore rules out a continuously running cluster; use an ephemeral lab and review a detailed estimate before each apply.
+- A USD 40/month monitoring-only AWS Budget is configured in `us-east-1`, with actual-spend notifications at 50%, 80%, and 100%, plus a 100% forecast notification. AWS Budgets reports one email subscriber for each threshold; its API does not expose email-confirmation state. Do not create spend just to test a threshold. Budget alerts can be delayed and do not stop resources.
+- AWS Price List values checked on 2026-12-16: EKS Standard is USD 0.10 per cluster-hour, Stockholm `t3.small` Linux is USD 0.0216/hour, a NAT Gateway is USD 0.046/hour, an in-use public IPv4 address is USD 0.005/hour, and gp3 storage is USD 0.0836/GiB-month. The live node root volume is 20 GiB.
+- A script-based baseline estimate is about USD 0.70 for four hours and USD 127.67 for 730 hours of one cluster, one node, one NAT Gateway, its public IPv4 address, and a 20 GiB gp3 volume. It excludes NAT data processing, internet/cross-AZ transfer, CodeBuild job time, ECR, S3 state versions, and CloudWatch logs. The approved budget therefore rules out a continuously running cluster.
 - The account-plan API returned no account-plan record, so cost planning conservatively assumes no Free Tier/credits. The user may revise this if credits are later verified.
 
 ### 4.2 Network and cluster
@@ -63,7 +64,7 @@ The diagram shows logical relationships, not every AWS-managed control-plane con
 - One NAT Gateway is the initial cost-reduced egress design for private nodes. Route both private AZs through it only for the learning lab; this introduces an AZ dependency and cross-AZ traffic. The production alternative is one NAT Gateway per AZ or a reviewed set of VPC endpoints.
 - EKS API endpoint is public with access restricted to the learner's current public IP where practical. Do not expose it to `0.0.0.0/0`. If the IP changes, update the allow-list rather than opening it broadly. A private endpoint with VPN/managed connectivity is a production option and may add cost/complexity.
 - Use private DNS and standard VPC routing. Do not add a public ingress/load balancer in the baseline.
-- Use the smallest practical managed node group / EC2 instance family available in the selected region, with two worker nodes if the budget allows. Two nodes support basic scheduling and disruption exercises, but they do not provide production capacity or fault tolerance. For the absolute lowest-cost short exercise, one node is possible but reduces resilience and learning around multi-node scheduling.
+- Use a small bounded managed node group. The live lab has one `t3.small` node with a `1/1/2` min/desired/max configuration in private subnets. This is sufficient for the stateless sample but does not provide production capacity or meaningful node-level fault tolerance.
 - Keep cluster autoscaler or Karpenter as a staged learning exercise. Configure minimum capacity carefully and scale down when idle; autoscaling does not itself impose a cost ceiling.
 
 ### 4.3 Application access
@@ -76,7 +77,7 @@ The diagram shows logical relationships, not every AWS-managed control-plane con
 
 ## 5. Repository and delivery architecture
 
-The eventual repository should separate concerns, for example:
+The repository separates concerns using this layout:
 
 ```text
 .
@@ -88,7 +89,9 @@ The eventual repository should separate concerns, for example:
 └── .gitignore           # state, credentials, kubeconfig, local build output
 ```
 
-The current project folder intentionally contains only planning documents. These implementation directories are proposed and should be created as the plan advances.
+The Phase 0-5 implementation is currently on local branch
+`phase0-5-completion`; these workflow files have not yet been published or run
+on GitHub.
 
 ### 5.1 CI workflow
 
@@ -102,6 +105,19 @@ Use separate roles for infrastructure provisioning and application deployment. S
 For this personal lab, keep Terraform plan/apply/destroy out of pull-request and push-triggered workflows. Allow manual provisioning and teardown only from protected `main`, with an explicit plan review/approval before apply or destroy and a dedicated infrastructure role. Pull-request checks must not receive AWS credentials.
 
 Local Docker is optional. Use GitHub-hosted runners for image builds so local Docker/WSL setup does not block the project.
+
+Current status: the CodeBuild runner and its workflow-job webhook are active in
+the VPC, and the runner uses an AVAILABLE GitHub CodeConnections connection.
+The repository's `main` branch now requires PRs and disallows bypass, force
+pushes, and deletion, with zero approvals by user choice. It requires the
+`App tests`, `Container build`, `Helm lint and render`, and
+`Terraform format and validate` checks; all four passed on PR #1's
+implementation commit. The documentation update will trigger a fresh check
+run. No GitHub environments have been created. The zero-approval choice is a
+deliberate deviation. The environment's deployment-branch/approval policy
+remains pending before privileged workflows run.
+The local image-publish and deploy workflows have job-level main-branch and
+repository guards in addition to their step-level checks.
 
 ### 5.2 Terraform state
 
@@ -216,19 +232,28 @@ If adapting beyond a personal lab, review at least these changes before calling 
 
 These production choices depend on service availability, data sensitivity, compliance, recovery objectives, team operations, and budget. They should be decided rather than copied mechanically.
 
-## 12. Decisions still open
+## 12. Decisions and current gaps
 
-- Expected lab run schedule within the USD 40 monthly alert threshold.
-- Set branch protection on the published `main` branch, add required CI checks
-  when the Phase 2 workflow exists, and retain manual/approval-gated
-  provisioning before creating AWS infrastructure.
-- Exact EKS version, node type/count, and whether one-node mode is needed for cost.
-- Terraform module boundaries and backend/locking implementation.
-- Chosen metrics/dashboard/logging stack and retention.
-- Whether the Pod Identity demo uses S3 or another narrowly scoped AWS resource.
-- Whether to include persistent data and a real backup/restore exercise.
-
-Resolve these in the corresponding phase of `implementation-plan.md`. Do not provision until the account, region, and cost ceiling are clear.
+- The live lab is in `eu-north-1`; cluster `eks-platform-lab` is ACTIVE with one
+  Ready `t3.small` node, active CoreDNS/VPC CNI/kube-proxy add-ons, and the
+  public EKS endpoint restricted to `49.206.19.153/32`. Private endpoint access
+  is enabled for the VPC-connected CodeBuild runner.
+- The namespace `eks-platform-demo` exists, but ECR
+  `eks-platform-sample` has no images and the namespace has no Helm release or
+  application pods.
+- The current node's 20 GiB gp3 root volume reports `Encrypted=false`. This is
+  a nonproduction lab limitation; configure encrypted node storage before any
+  production use.
+- The GitHub infrastructure role exists with no attached permissions. A
+  generated Autopilot baseline was not attached because it included wildcard
+  resources and destructive IAM actions. A scoped policy and explicit
+  authorization are still required before GitHub can provision infrastructure.
+- GitHub `main` requires PRs, zero approvals, no bypass, and all four PR checks.
+  The `eks-publish`/`eks-lab` environments are restricted to `main` with no
+  required reviewers, per the user's choice. The user selected zero required
+  PR approvals as a separate policy.
+- Phases 6-8 (workload hardening, observability, recovery, upgrade, and
+  teardown) remain outside the Phase 0-5 completion request.
 
 ## 13. Acceptance checks for the architecture
 

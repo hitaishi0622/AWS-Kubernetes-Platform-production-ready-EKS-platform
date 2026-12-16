@@ -1,0 +1,6 @@
+apiVersion: v2
+name: eks-platform-sample
+description: Stateless Python sample service for the EKS learning lab
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
