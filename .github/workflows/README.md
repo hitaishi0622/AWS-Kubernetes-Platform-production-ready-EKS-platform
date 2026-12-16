@@ -35,10 +35,10 @@ external reviewer; this is a deviation from the original review policy.
 Terraform apply/destroy remains outside these workflows.
 
 Current status: these workflows are published on `phase0-5-completion`; PR #1
-is open and all four checks passed on its implementation commit. The
-documentation update will trigger a fresh check run. The `eks-publish` and `eks-lab`
-environments do not exist. `main` requires PRs with zero approvals, no bypass,
-and the four PR workflow checks. The publish and deploy jobs have job-level
+is open and all four checks passed on commit `51a1f72`. The current
+documentation update will trigger a fresh check run. Both environments allow
+only `main` and have no required reviewers, per user choice. `main` requires
+PRs with zero approvals, no bypass, and the four PR workflow checks. The publish and deploy jobs have job-level
 guards for the expected repository and `main`, before AWS credentials are
-requested. Verify the checks pass and configure environment policy before
-image publication or deployment.
+requested. Verify the latest checks pass before image publication or
+deployment.

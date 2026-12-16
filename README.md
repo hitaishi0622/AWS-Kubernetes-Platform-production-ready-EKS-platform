@@ -104,9 +104,9 @@ phases, failure handling, and phase acceptance criteria.
 - Pull-request workflows must not receive AWS credentials.
 - Use GitHub OIDC and short-lived AWS roles only from approved refs.
 - Terraform apply and destroy must remain manual and approval-gated.
-- `main` requires PRs and all four PR workflow checks above. GitHub environments
-  are not configured. The user selected zero required PR approvals; environment
-  restrictions still need configuration before privileged workflows run.
+- `main` requires PRs and all four PR workflow checks above. `eks-publish` and
+  `eks-lab` are restricted to `main` with no environment reviewers, per the
+  user's choice. The user also selected zero required PR approvals.
 - The configured USD 40/month budget sends alerts; it does not cap spend or
   automatically stop resources.
 - AWS Price List values checked on 2026-12-16: EKS Standard is USD 0.10 per

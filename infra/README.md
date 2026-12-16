@@ -186,11 +186,11 @@ verifies this namespace exists and tells Helm not to render/manage it.
 ## Phase 5 publication and deployment status
 
 The workflows are published on `phase0-5-completion` and PR #1 is open; its
-four PR checks passed on the implementation commit. The documentation update
+four PR checks passed on commit `51a1f72`. The current documentation update
 will trigger a fresh check run. `main` requires PRs with zero approvals, no
-bypass, and those four checks. Neither `eks-publish` nor `eks-lab` exists yet. The
+bypass, and those four checks. Both environments allow only `main` and have no
+required reviewers, per user choice. The
 ECR repository currently has no images, and `eks-platform-demo` has no Helm
 release or application pods. The user chose zero required PR approvals; record
-this as a deviation from the original review policy. Configure branch
-protection and the environment deployment-branch/approval policy before
-enabling privileged workflows.
+this as a deviation from the original review policy. Confirm the latest
+required checks pass before enabling privileged workflows.

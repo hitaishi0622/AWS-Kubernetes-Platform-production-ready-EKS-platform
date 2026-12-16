@@ -22,10 +22,9 @@ operational requirements have been independently defined and validated.
   only the standard library; its four HTTP integration tests pass.
 - The GitHub repository is public. Remote `main` requires PRs with zero
   approvals, disallows bypass/force-push/deletion, and requires all four PR
-  workflow checks. All four checks passed on the initial implementation
-  commit; a documentation-only follow-up will trigger another required-check
-  run. Neither
-  `eks-publish` nor `eks-lab` environments exists.
+  workflow checks. All four required checks passed on commit `51a1f72`.
+  The current documentation updates will trigger another run. Both
+  `eks-publish` and `eks-lab` are restricted to `main` with no reviewers.
 - AWS CLI profile `eks-project` uses IAM Identity Center SSO. Its assigned
   AdministratorAccess permissions are broad; verify account isolation before
   provisioning and use narrower roles for routine automation.
@@ -68,9 +67,9 @@ operational requirements have been independently defined and validated.
 Phase 0 status: account, region, USD 40 alert budget, app, topology, and
 no-credit assumption are recorded. The cost estimate is documented; email
 subscription confirmation is not observable through Budgets API. The user
-selected zero PR approvals. Phase 0 remains blocked until the budget
-notification is confirmed if required and deployment-environment restrictions
-are configured and recorded.
+selected zero PR approvals. The environments are main-only with no reviewers,
+as selected by the user. Phase 0 remains blocked because the Budgets API
+cannot confirm the budget email subscription.
 
 Phase 1 status: the Python service, HTTP tests, `.gitignore`, README, and phase
 directory structure are implemented. The tests and live endpoint smoke test
@@ -78,10 +77,9 @@ pass. The initial scaffold commit is published to `main`. Hosted-runner
 verification remains pending.
 
 Phase 2 implementation status: the container definition, Helm chart, and
-credential-free pull-request workflow are implemented locally. Local app tests,
-Helm lint/render, and Terraform format/validation pass. GitHub has no published
-workflows, pull requests, or workflow runs, so hosted-runner image build and
-CI evidence are pending.
+credential-free pull-request workflow are published on the feature branch.
+PR #1's four hosted checks passed on commit `51a1f72`; the current documentation
+updates will trigger another run. The container build check passed.
 
 Phase 3 implementation status: the state bucket, VPC, EKS, ECR, and OIDC roles
 are live. Terraform format and validation pass, and the cluster endpoint remains
@@ -89,7 +87,7 @@ restricted. The infrastructure role has no attached permissions. A generated
 Autopilot baseline was not attached because it includes wildcard-resource and
 destructive IAM actions; do not use it as-is. The intended policy still needs
 review and explicit authorization. `main` requires PRs and all four PR checks;
-environment restrictions are pending.
+both deployment environments are main-only with no reviewers by user choice.
 
 ## Phase 0 - Confirm prerequisites and approve a cost envelope
 
@@ -266,9 +264,9 @@ image-publish and namespace-scoped deploy roles. The deploy role has ECR
 `eks-platform-demo` namespace is checked and not managed by Helm. The
 deployment runner is an ephemeral CodeBuild project in private VPC subnets and
 its GitHub workflow-job webhook is ACTIVE. GitHub `main` requires PRs with zero
-approvals, no bypass, and all four PR checks. PR #1 is open; its initial
-implementation checks passed, and the documentation follow-up will retrigger
-them. There are no GitHub environments. ECR is empty and
+approvals, no bypass, and all four PR checks. PR #1 is open; its latest pushed
+commit passed all required checks. Both environments are main-only with no
+reviewers. ECR is empty and
 the namespace has no image, Helm release, or workload. The local publish/deploy
 jobs now reject refs other than `main` and repositories other than the expected
 repository before obtaining AWS credentials. The live source-to-ECR-to-EKS
@@ -387,13 +385,10 @@ the lab alone does not satisfy this gate.
 
 ## Immediate next actions
 
-1. Review the local changes and run all checks, then publish the feature branch
-   and open a PR. The user chose zero required PR approvals; required checks
-   must still pass before merge.
-2. After publishing the PR workflow, configure its passing status checks as
-   required on `main`. Configure `eks-publish`/`eks-lab` to allow only `main`;
-   decide whether an environment approval is required before enabling image
-   publishing or deployment.
+1. Confirm required checks pass on the current docs update; the user chose
+   zero required PR approvals, but all four checks are mandatory.
+2. Obtain confirmation before merging PR #1. Main-only environments are
+   configured without required reviewers, per user choice.
 3. Keep the Terraform infrastructure role unpermissioned until its generated
    baseline is safely narrowed and the user explicitly authorizes attaching it.
 4. After the PR checks pass and it is merged, publish an immutable image and

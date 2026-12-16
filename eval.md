@@ -69,9 +69,10 @@ email address in repository documents.
 
 **Blocked**. The account, budget, cost model, no-credit assumption, and `main`
 PR rule are recorded. The notification confirmation cannot be verified through
-the Budgets API; the four PR checks are now required but their first hosted run
-is still in progress, and GitHub environments do not exist. Do not use the
-budget alert as a spending cap.
+the Budgets API; the four PR checks are required and environment restrictions
+are set to `main` with no reviewers, per user choice. All required checks
+passed on the latest pushed commit; the current documentation update must pass
+its own rerun. Do not use the budget alert as a spending cap.
 
 ## Phase 1 - Repository and sample-service definition
 
@@ -258,8 +259,8 @@ The live deploy IAM role has `eks:DescribeCluster` and repository-scoped
 reports the first PR workflow run in progress and no environments; `main`
 requires PRs with zero approvals and all four PR checks. ECR
 has no images, and the namespace has no Helm release or pods. The zero-approval
-PR choice is a documented deviation, and environment approval policy remains
-unspecified. No end-to-end source-to-ECR-to-EKS run has occurred.
+PR choice is a documented deviation; the user chose no environment reviewers.
+No end-to-end source-to-ECR-to-EKS run has occurred.
 
 ### Exit decision
 

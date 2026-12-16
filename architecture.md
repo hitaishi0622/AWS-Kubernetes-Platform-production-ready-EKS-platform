@@ -249,9 +249,9 @@ These production choices depend on service availability, data sensitivity, compl
   resources and destructive IAM actions. A scoped policy and explicit
   authorization are still required before GitHub can provision infrastructure.
 - GitHub `main` requires PRs, zero approvals, no bypass, and all four PR checks.
-  The `eks-publish`/`eks-lab` environments are not configured. The user
-  selected zero required PR approvals; the environment reviewer/approval policy
-  is not yet specified.
+  The `eks-publish`/`eks-lab` environments are restricted to `main` with no
+  required reviewers, per the user's choice. The user selected zero required
+  PR approvals as a separate policy.
 - Phases 6-8 (workload hardening, observability, recovery, upgrade, and
   teardown) remain outside the Phase 0-5 completion request.
 
