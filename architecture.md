@@ -109,11 +109,13 @@ Local Docker is optional. Use GitHub-hosted runners for image builds so local Do
 Current status: the CodeBuild runner and its workflow-job webhook are active in
 the VPC, and the runner uses an AVAILABLE GitHub CodeConnections connection.
 The repository's `main` branch now requires PRs and disallows bypass, force
-pushes, and deletion, with zero approvals by user choice. Required status checks
-are not configured yet. GitHub reports no Actions workflows/runs or pull
-requests, and no GitHub environments have been created. The zero-approval
-choice is a deliberate deviation. Required checks and the environment's
-deployment-branch/approval policy remain pending before publishing or deploying.
+pushes, and deletion, with zero approvals by user choice. It requires the
+`App tests`, `Container build`, `Helm lint and render`, and
+`Terraform format and validate` checks; all four passed on PR #1's
+implementation commit. The documentation update will trigger a fresh check
+run. No GitHub environments have been created. The zero-approval choice is a
+deliberate deviation. The environment's deployment-branch/approval policy
+remains pending before privileged workflows run.
 The local image-publish and deploy workflows have job-level main-branch and
 repository guards in addition to their step-level checks.
 
@@ -246,10 +248,10 @@ These production choices depend on service availability, data sensitivity, compl
   generated Autopilot baseline was not attached because it included wildcard
   resources and destructive IAM actions. A scoped policy and explicit
   authorization are still required before GitHub can provision infrastructure.
-- GitHub `main` requires PRs, with zero approvals and no bypass; status checks
-  are not required yet. The `eks-publish`/`eks-lab` environments are not
-  configured. The user selected zero required PR approvals; the environment
-  reviewer/approval policy is not yet specified.
+- GitHub `main` requires PRs, zero approvals, no bypass, and all four PR checks.
+  The `eks-publish`/`eks-lab` environments are not configured. The user
+  selected zero required PR approvals; the environment reviewer/approval policy
+  is not yet specified.
 - Phases 6-8 (workload hardening, observability, recovery, upgrade, and
   teardown) remain outside the Phase 0-5 completion request.
 

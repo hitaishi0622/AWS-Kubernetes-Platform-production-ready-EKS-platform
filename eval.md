@@ -69,9 +69,9 @@ email address in repository documents.
 
 **Blocked**. The account, budget, cost model, no-credit assumption, and `main`
 PR rule are recorded. The notification confirmation cannot be verified through
-the Budgets API; status checks are not required yet, GitHub environments do not
-exist, and no hosted checks have run. Do not use the budget alert as a spending
-cap.
+the Budgets API; the four PR checks are now required but their first hosted run
+is still in progress, and GitHub environments do not exist. Do not use the
+budget alert as a spending cap.
 
 ## Phase 1 - Repository and sample-service definition
 
@@ -120,9 +120,9 @@ infrastructure is required for this acceptance gate.
 
 Local validation on 2026-12-16 passed: four app integration tests, Helm lint
 and rendering, recursive Terraform formatting, and validation of bootstrap and
-lab Terraform configurations. Docker is unavailable locally. GitHub reports
-zero published workflows, zero workflow runs, and zero PRs; the workflows are
-only in the local feature branch. Hosted build/check evidence remains pending.
+lab Terraform configurations. Docker is unavailable locally. PR #1 is open and
+all four hosted checks passed on the implementation commit. The documentation
+follow-up must pass its own required-check run before merge.
 
 ### Exit decision
 
@@ -162,7 +162,7 @@ versioned, AES256-encrypted, and has public access blocked; Terraform uses
 native `use_lockfile`. The infrastructure role currently has no policy. An
 isolated no-refresh plan was analyzed by Autopilot, but its generated baseline
 had four wildcard-resource warnings and destructive IAM actions and was not
-attached. GitHub `main` requires PRs with zero approvals but no status checks;
+attached. GitHub `main` requires PRs with zero approvals and all four PR checks;
 the referenced deployment environments are unconfigured. The current node's
 gp3 root volume is 20 GiB and
 reports `Encrypted=false`.
@@ -255,8 +255,8 @@ repository and `main` before any AWS credentials are requested.
 The live deploy IAM role has `eks:DescribeCluster` and repository-scoped
 `ecr:DescribeImages`; its EKS edit access is scoped to namespace
 `eks-platform-demo`. The CodeBuild runner and webhook are live. GitHub currently
-reports no workflows, runs, PRs, or environments; `main` requires PRs with
-zero approvals but no status checks. ECR
+reports the first PR workflow run in progress and no environments; `main`
+requires PRs with zero approvals and all four PR checks. ECR
 has no images, and the namespace has no Helm release or pods. The zero-approval
 PR choice is a documented deviation, and environment approval policy remains
 unspecified. No end-to-end source-to-ECR-to-EKS run has occurred.

@@ -13,13 +13,16 @@ ephemeral and destroy it after approved exercises.
 
 ## Current phase
 
-Phase 0-5 code and documentation are staged locally. Live checks at
+Phase 0-5 code and documentation are committed on `phase0-5-completion`;
+pull request [#1](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/pull/1)
+is open. Live checks at
 2026-12-16 22:10 IST found `eks-platform-lab` ACTIVE in `eu-north-1`, with a
 private VPC-connected CodeBuild runner and an active GitHub workflow-job
 webhook. GitHub `main` now requires pull requests, disallows bypass/force-push/deletion,
-and requires zero PR approvals by user choice. Required status checks are not
-configured yet. GitHub has no published Actions workflows or runs and no pull
-requests. The local changes still need review, publication, and hosted checks.
+and requires zero PR approvals by user choice. It requires the `App tests`,
+`Container build`, `Helm lint and render`, and `Terraform format and validate`
+checks. All four checks passed on the initial implementation commit. The
+documentation update will trigger a fresh required-check run before merge.
 The zero-approval choice is a recorded deviation from the original review
 policy, not a reason to skip required checks.
 
@@ -101,10 +104,9 @@ phases, failure handling, and phase acceptance criteria.
 - Pull-request workflows must not receive AWS credentials.
 - Use GitHub OIDC and short-lived AWS roles only from approved refs.
 - Terraform apply and destroy must remain manual and approval-gated.
-- `main` now requires PRs, but status checks are not yet required. GitHub
-  environments are not configured. The user selected zero required PR
-  approvals; required checks and environment restrictions still need
-  configuration before privileged workflows run.
+- `main` requires PRs and all four PR workflow checks above. GitHub environments
+  are not configured. The user selected zero required PR approvals; environment
+  restrictions still need configuration before privileged workflows run.
 - The configured USD 40/month budget sends alerts; it does not cap spend or
   automatically stop resources.
 - AWS Price List values checked on 2026-12-16: EKS Standard is USD 0.10 per

@@ -27,17 +27,18 @@ enabled in Terraform after its GitHub CodeConnections app is authorized.
 The `eks-platform-demo` namespace is pre-created with the cluster-admin
 identity; the deploy role and Helm release do not create or manage it.
 
-Before enabling privileged workflows, publish and run the pull-request checks,
-then require those checks on the already-protected `main` branch. Restrict both
-environments to `main` and decide whether environment approvals are required.
+Before enabling privileged workflows, confirm the required pull-request checks
+pass. Restrict both environments to `main` and decide whether environment
+approvals are required.
 The user chose zero required PR approvals and no
 external reviewer; this is a deviation from the original review policy.
 Terraform apply/destroy remains outside these workflows.
 
-Current status: these workflow files are local to `phase0-5-completion`;
-GitHub has no published workflows, runs, pull requests, or `eks-publish`/
-`eks-lab` environments. `main` requires PRs with zero approvals and no bypass,
-but status checks are not yet required. The publish and deploy jobs have
-job-level guards for the expected repository and `main`, before AWS
-credentials are requested. Required checks and environment policy must be
-configured and verified before image publication or deployment.
+Current status: these workflows are published on `phase0-5-completion`; PR #1
+is open and all four checks passed on its implementation commit. The
+documentation update will trigger a fresh check run. The `eks-publish` and `eks-lab`
+environments do not exist. `main` requires PRs with zero approvals, no bypass,
+and the four PR workflow checks. The publish and deploy jobs have job-level
+guards for the expected repository and `main`, before AWS credentials are
+requested. Verify the checks pass and configure environment policy before
+image publication or deployment.

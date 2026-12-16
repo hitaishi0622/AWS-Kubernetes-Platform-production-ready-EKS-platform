@@ -88,8 +88,8 @@ Before any follow-on apply:
    and EKS/add-on versions.
 6. Estimate EKS, EC2, EBS, NAT, public IPv4, ECR, and state charges.
 7. Apply only from protected `main` using the approved infrastructure identity
-   and an explicit change approval. `main` now requires PRs but has no required
-   status checks yet; keep the infrastructure workflow disabled.
+   and an explicit change approval. `main` requires PRs and the four PR checks;
+   keep the infrastructure workflow disabled.
 
 ## Phase 4 applied state
 
@@ -185,10 +185,10 @@ verifies this namespace exists and tells Helm not to render/manage it.
 
 ## Phase 5 publication and deployment status
 
-GitHub currently reports no published Actions workflows, workflow runs, or
-pull requests. The local workflow files remain on `phase0-5-completion`;
-`main` requires PRs with zero approvals and no bypass, but no required status
-checks; neither `eks-publish` nor `eks-lab` exists yet. The
+The workflows are published on `phase0-5-completion` and PR #1 is open; its
+four PR checks passed on the implementation commit. The documentation update
+will trigger a fresh check run. `main` requires PRs with zero approvals, no
+bypass, and those four checks. Neither `eks-publish` nor `eks-lab` exists yet. The
 ECR repository currently has no images, and `eks-platform-demo` has no Helm
 release or application pods. The user chose zero required PR approvals; record
 this as a deviation from the original review policy. Configure branch

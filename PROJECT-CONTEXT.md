@@ -8,9 +8,9 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 
 ## Current project status
 
-- The Phase 0-5 implementation is on local branch `phase0-5-completion` and remains uncommitted. Remote `main` is still at `de40aa8c57af2855f3cef5bb0c676dcff64c2e63`.
+- The Phase 0-5 implementation is committed as `e534135` on pushed branch `phase0-5-completion`; PR #1 is open. Remote `main` is still at `de40aa8c57af2855f3cef5bb0c676dcff64c2e63`.
 - Local tests pass: four Python integration tests, Helm lint/render, Terraform formatting, and validation of bootstrap and lab configurations. The local workflows include credential-free PR checks, immutable image publishing, and manual Helm deployment. Hosted GitHub validation has not run.
-- GitHub `main` now requires PRs, with zero approvals and no bypass/force-push/deletion. Required status checks are not configured yet. GitHub reports zero published Actions workflows, workflow runs, and pull requests; the `eks-publish` and `eks-lab` environments do not exist. The user chose zero required PR approvals and no external reviewer, a deliberate deviation from the original review policy. Required checks and environment restrictions remain to be configured.
+- GitHub `main` now requires PRs, with zero approvals and no bypass/force-push/deletion. It requires the four PR checks (`App tests`, `Container build`, `Helm lint and render`, and `Terraform format and validate`); all four passed on PR #1's implementation commit. The documentation update will trigger a fresh check run. The `eks-publish` and `eks-lab` environments do not exist. The user chose zero required PR approvals and no external reviewer, a deliberate deviation from the original review policy. Environment restrictions remain to be configured.
 - The user confirmed the account is a dedicated sandbox. AWS CLI profile `eks-project` uses IAM Identity Center SSO and currently resolves to account `237468938923`; workload region is `eu-north-1`. The assigned AdministratorAccess identity is broad.
 - The AWS Budget `eks-platform-lab-monthly-cost` is USD 40/month, with actual alerts at 50%, 80%, and 100%, plus a 100% forecast alert. AWS reports one email subscriber per threshold but does not expose email-confirmation status. The budget does not cap or stop charges.
 - No Free Tier/credit record was returned by the account-plan API; cost estimates assume no credits. On 2026-12-16, AWS Price List values were EKS Standard USD 0.10/cluster-hour, Stockholm `t3.small` Linux USD 0.0216/hour, NAT Gateway USD 0.046/hour, in-use public IPv4 USD 0.005/hour, and gp3 USD 0.0836/GiB-month. A Python calculation estimates USD 0.70 for four hours and USD 127.67 for 730 hours with one cluster, one node, one NAT Gateway, one public IPv4, and a 20 GiB gp3 volume. NAT data processing/transfer, CodeBuild time, ECR, S3 state versions, and CloudWatch logs are excluded.
@@ -49,7 +49,7 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 - Workload identity proposal: EKS Pod Identity when the sample needs AWS API access.
 - Sample app language: Python.
 - GitHub repository: `https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform` (public; `main` is published and requires PRs).
-- GitHub/AWS change policy: `main` requires PRs with zero approvals and no bypass; required checks are pending. Keep PR workflows credential-free; use narrowly scoped OIDC roles only from approved `main`; manually trigger and approve Terraform apply/destroy; publish images after merge and manually trigger lab deployments. Environment approval policy remains to be decided.
+- GitHub/AWS change policy: `main` requires PRs with zero approvals, no bypass, and all four PR checks. Keep PR workflows credential-free; use narrowly scoped OIDC roles only from approved `main`; manually trigger and approve Terraform apply/destroy; publish images after merge and manually trigger lab deployments. Environment approval policy remains to be decided.
 - First target: nonproduction environment. Add autoscaling, health probes, resource limits, network policy, observability, recovery runbooks, and teardown/cost controls in planned stages.
 - Cost preference: this is a personal learning project; minimize gross and out-of-pocket AWS spend. Use an ephemeral, cost-reduced lab while documenting the production-grade topology and its tradeoffs.
 - Accepted lab topology: one EKS cluster in one region, two-AZ VPC, private workers, one shared NAT Gateway as a documented lab tradeoff, restricted EKS API access, bounded small managed node group (node count/type still to be cost-reviewed), ClusterIP/port-forward, and no public load balancer by default.
@@ -58,7 +58,7 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 
 ## Open choices
 
-- Add required status checks to the existing `main` PR rule after the workflow runs.
+- Confirm all four required PR checks pass on the open PR.
 - Decide whether `eks-publish` and `eks-lab` require an environment approver,
   while restricting both to `main`.
 - Review and authorize a safely scoped policy for the GitHub infrastructure

@@ -15,15 +15,16 @@ operational requirements have been independently defined and validated.
 
 ## Current baseline
 
-- Phases 0-5 implementation is on the local `phase0-5-completion` branch.
-  Changes are uncommitted; the remote `main` still points to
+- Phases 0-5 implementation is committed as `e534135` on the pushed
+  `phase0-5-completion` branch; PR #1 is open. Remote `main` still points to
   `de40aa8c57af2855f3cef5bb0c676dcff64c2e63`.
 - Python 3.12.10 was installed with the user's approval. The sample app uses
   only the standard library; its four HTTP integration tests pass.
-- The GitHub repository is public. Remote `main` now requires PRs with zero
-  approvals and disallows bypass/force-push/deletion; required status checks
-  are not configured. GitHub reports no published Actions workflows/runs or
-  pull requests, and neither
+- The GitHub repository is public. Remote `main` requires PRs with zero
+  approvals, disallows bypass/force-push/deletion, and requires all four PR
+  workflow checks. All four checks passed on the initial implementation
+  commit; a documentation-only follow-up will trigger another required-check
+  run. Neither
   `eks-publish` nor `eks-lab` environments exists.
 - AWS CLI profile `eks-project` uses IAM Identity Center SSO. Its assigned
   AdministratorAccess permissions are broad; verify account isolation before
@@ -45,7 +46,7 @@ operational requirements have been independently defined and validated.
   apply/destroy, publish images after merge, and manually trigger lab
   deployments. The user chose zero required PR approvals and no external
   reviewer; record this as a deliberate deviation from the original PR-review
-  policy. The `main` PR rule is configured; required checks and environment
+  policy. The `main` PR rule and required checks are configured; environment
   restrictions remain pending.
 - AWS Budget `eks-platform-lab-monthly-cost` is configured in the Budgets API
   region `us-east-1`: USD 40/month, actual alerts at 50%, 80%, and 100%, and a
@@ -87,8 +88,8 @@ are live. Terraform format and validation pass, and the cluster endpoint remains
 restricted. The infrastructure role has no attached permissions. A generated
 Autopilot baseline was not attached because it includes wildcard-resource and
 destructive IAM actions; do not use it as-is. The intended policy still needs
-review and explicit authorization. `main` now requires PRs, but status checks
-and environment restrictions are pending.
+review and explicit authorization. `main` requires PRs and all four PR checks;
+environment restrictions are pending.
 
 ## Phase 0 - Confirm prerequisites and approve a cost envelope
 
@@ -265,8 +266,9 @@ image-publish and namespace-scoped deploy roles. The deploy role has ECR
 `eks-platform-demo` namespace is checked and not managed by Helm. The
 deployment runner is an ephemeral CodeBuild project in private VPC subnets and
 its GitHub workflow-job webhook is ACTIVE. GitHub `main` requires PRs with zero
-approvals and no bypass, but status checks are not configured; there are no
-published workflows, runs, PRs, or environments. ECR is empty and
+approvals, no bypass, and all four PR checks. PR #1 is open; its initial
+implementation checks passed, and the documentation follow-up will retrigger
+them. There are no GitHub environments. ECR is empty and
 the namespace has no image, Helm release, or workload. The local publish/deploy
 jobs now reject refs other than `main` and repositories other than the expected
 repository before obtaining AWS credentials. The live source-to-ECR-to-EKS
