@@ -91,6 +91,14 @@ Before any follow-on apply:
    and an explicit change approval. `main` requires PRs and the four PR checks;
    keep the infrastructure workflow disabled.
 
+GitHub OIDC role trust uses the immutable owner and repository IDs in the
+environment-qualified `sub` claim. The failed image-publish run presented
+`repo:hitaishi0622@108267300/AWS-Kubernetes-Platform-production-ready-EKS-platform@1496613920:environment:eks-publish`;
+the role still trusted the older name-only subject. The lab variables now
+provide those IDs so all three environment roles use exact `StringEquals`
+subjects. Review and apply this trust update before rerunning image publication;
+do not replace it with a wildcard subject.
+
 ## Phase 4 applied state
 
 The lab was provisioned in account `237468938923`, region `eu-north-1`, on

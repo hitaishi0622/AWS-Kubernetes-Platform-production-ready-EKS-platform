@@ -87,6 +87,18 @@ variable "github_repository" {
   default = "hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform"
 }
 
+variable "github_owner_id" {
+  type        = string
+  description = "Immutable GitHub owner ID included in GitHub OIDC subject claims."
+  default     = "108267300"
+}
+
+variable "github_repository_id" {
+  type        = string
+  description = "Immutable GitHub repository ID included in GitHub OIDC subject claims."
+  default     = "1496613920"
+}
+
 variable "enable_deploy_runner" {
   type        = bool
   description = "Create the VPC-connected ephemeral AWS CodeBuild runner after authorizing the GitHub CodeConnections app."

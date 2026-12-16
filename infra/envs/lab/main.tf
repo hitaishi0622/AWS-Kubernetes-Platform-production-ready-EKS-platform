@@ -72,6 +72,8 @@ module "iam" {
 
   name                               = local.name
   github_repository                  = var.github_repository
+  github_owner_id                    = var.github_owner_id
+  github_repository_id               = var.github_repository_id
   ecr_repository_arn                 = module.ecr.repository_arn
   eks_cluster_name                   = module.eks.cluster_name
   eks_cluster_arn                    = module.eks.cluster_arn

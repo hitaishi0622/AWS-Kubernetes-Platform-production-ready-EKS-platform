@@ -2,29 +2,27 @@
 
 This is a cost-conscious learning project for a secure, repeatable application
 deployment path on Amazon EKS. The first workload is a small stateless Python
-HTTP service. The local `phase0-5-completion` branch contains the Phase 0-5
-implementation; it has not yet been published or merged.
+HTTP service. The Phase 0-5 implementation is merged to protected `main`.
 
 The AWS environment is a nonproduction learning lab, not a production service.
-The EKS cluster and CodeBuild deployment runner are live, but GitHub workflows
-are not yet published, ECR has no images, and the workload namespace has no
-Helm release. The AWS Budget alert is not a spending cap; keep the lab
-ephemeral and destroy it after approved exercises.
+The EKS cluster and CodeBuild deployment runner are live. The image-publish
+workflow is blocked until the corrected OIDC trust is applied; ECR has no
+published image and the workload namespace has no Helm release. The AWS Budget
+alert is not a spending cap; keep the lab ephemeral and destroy it after
+approved exercises.
 
 ## Current phase
 
-Phase 0-5 code and documentation are committed on `phase0-5-completion`;
-pull request [#1](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/pull/1)
-is open. Live checks at
-2026-12-16 22:10 IST found `eks-platform-lab` ACTIVE in `eu-north-1`, with a
-private VPC-connected CodeBuild runner and an active GitHub workflow-job
-webhook. GitHub `main` now requires pull requests, disallows bypass/force-push/deletion,
-and requires zero PR approvals by user choice. It requires the `App tests`,
-`Container build`, `Helm lint and render`, and `Terraform format and validate`
-checks. All four checks passed on the initial implementation commit. The
-documentation update will trigger a fresh required-check run before merge.
-The zero-approval choice is a recorded deviation from the original review
-policy, not a reason to skip required checks.
+Phase 0-5 code and documentation were merged through
+[PR #1](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/pull/1).
+The required `App tests`, `Container build`, `Helm lint and render`, and
+`Terraform format and validate` checks passed before merge. GitHub `main`
+requires pull requests, disallows bypass/force-push/deletion, and requires zero
+PR approvals by user choice. The post-merge image-publish run failed because
+the role trusted a name-only GitHub OIDC subject, but GitHub presented the
+owner/repository-ID-qualified subject. Terraform now encodes the exact
+environment subjects; the reviewed IAM trust update still needs to be applied
+before publication can be retried.
 
 The lab's OIDC image-publish and namespace-scoped deploy roles exist, but the
 Terraform infrastructure role still has no permissions. The generated
