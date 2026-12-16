@@ -31,9 +31,10 @@ repository/environment OIDC subjects. The Terraform infrastructure role still
 has no attached permissions; the generated Autopilot baseline was not attached
 because it included wildcard-resource grants and destructive IAM actions. The
 live node root volume reports `Encrypted=false`, and the budget notification's
-email confirmation cannot be verified through the Budgets API. Failed-rollout
-recovery has not been exercised. These are tracked lab limitations, not
-production-ready defaults.
+email confirmation cannot be verified through the Budgets API. A controlled
+rollback exercise restored a temporary test release after a failed image
+upgrade; the active `phase2` release remained unchanged. These are tracked lab
+limitations, not production-ready defaults.
 
 ## Run and test the service
 

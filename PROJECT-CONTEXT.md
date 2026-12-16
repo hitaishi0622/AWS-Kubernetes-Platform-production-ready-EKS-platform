@@ -10,6 +10,7 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 
 - Phase 0-5 implementation is merged to protected `main` through PR #1. PR #2 fixed the GitHub OIDC subject mismatch and is merged as `7079cd252535f34c10ac17d6ab11bd7767835df0`. All four required checks passed on PR #2.
 - Publisher run [#6](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/actions/runs/49860705346) succeeded on `main`, publishing ECR tag `7079cd252535f34c10ac17d6ab11bd7767835df0` with digest `sha256:7f91e2039cb316e9ed7d481f682143b765a438b9bede98b7e5bf31fb26cffbdc`. Deployment run [#1](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/actions/runs/49861097128) succeeded through the VPC-connected CodeBuild runner; Helm release `phase2` is deployed in `eks-platform-demo` with one `1/1 Running` pod.
+- A controlled rollback test used a separate temporary release in `eks-platform-demo`: upgrade to a nonexistent ECR tag exited with status 1, Helm rolled back to the known-good image, and the active `phase2` release remained `1/1 Running`. The temporary release was removed.
 - GitHub `main` requires PRs, zero approvals, and no bypass/force-push/deletion; it requires `App tests`, `Container build`, `Helm lint and render`, and `Terraform format and validate`. Both `eks-publish` and `eks-lab` environments are main-only with no required reviewers, per user choice. These are deliberate deviations from the original review policy.
 - The user confirmed the account is a dedicated sandbox. AWS CLI profile `eks-project` uses IAM Identity Center SSO and currently resolves to account `237468938923`; workload region is `eu-north-1`. The assigned AdministratorAccess identity is broad.
 - The AWS Budget `eks-platform-lab-monthly-cost` is USD 40/month, with actual alerts at 50%, 80%, and 100%, plus a 100% forecast alert. AWS reports one email subscriber per threshold but does not expose email-confirmation status. The budget does not cap or stop charges.
@@ -18,7 +19,7 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 - The EKS public API remains restricted to `49.206.19.153/32`; private access is enabled. The live node root volume is 20 GiB gp3 and reports `Encrypted=false`; treat this as a lab limitation, not a production-ready setting.
 - The CodeBuild deployment runner uses the AVAILABLE `new-connection-git` connection ending in `256386ef-7853-4b33-8d62-584e58f11ca0`; its workflow-job webhook is ACTIVE. Another AVAILABLE connection ending in `1748d953-9156-41fd-bf89-14cf4c150a43` is not selected by the runner.
 - The deploy IAM role has ECR `DescribeImages` scoped to `eks-platform-sample` and namespace-scoped EKS edit access. Publisher/deploy/infrastructure roles now use exact ID-qualified OIDC subjects. The infrastructure role still has no attached permissions. The Autopilot baseline included wildcard resources and destructive IAM actions; it was not attached.
-- Remaining Phase 0-5 gaps: AWS Budgets does not expose whether its email subscriber confirmed the notification; the infrastructure role has no attached permissions; and the failed-rollout/Helm rollback path has not been exercised. Phases 6-8 (hardening, observability, recovery, upgrade, and teardown) remain follow-on work.
+- Remaining Phase 0-5 gaps: AWS Budgets does not expose whether its email subscriber confirmed the notification, and the infrastructure role has no attached permissions. Phases 6-8 (hardening, observability, recovery, upgrade, and teardown) remain follow-on work.
 
 ## Local tools confirmed by the user
 
@@ -62,8 +63,6 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 - Verify the budget notification email subscription outside the Budgets API.
 - Review a narrowly scoped infrastructure-role policy; do not attach the
   generated Autopilot baseline.
-- Decide whether to authorize a controlled failed-rollout/rollback exercise in
-  the active lab namespace.
 - Observability stack and backup target.
 - Complete Phase 6-8 exercises and destroy the ephemeral lab when finished.
 

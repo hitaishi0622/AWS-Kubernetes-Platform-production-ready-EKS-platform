@@ -265,8 +265,10 @@ Deployment run [#1](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-prod
 used the VPC-connected CodeBuild runner and verified Helm release `phase2`,
 the `eks-platform-demo` namespace, a successful rollout, and one `1/1 Running`
 pod. The cluster API remains restricted to `49.206.19.153/32`. The
-failed-rollout/Helm rollback path has not been exercised. The infrastructure
-role remains unpermissioned; the generated Autopilot policy was not attached.
+controlled `rollback-test` release failed an upgrade to a nonexistent image
+tag and Helm restored the known-good revision; the active `phase2` release
+remained unchanged and `1/1 Running`. The infrastructure role remains
+unpermissioned; the generated Autopilot policy was not attached.
 
 ## Phase 6 - Harden the workload and exercise recovery
 
@@ -278,7 +280,9 @@ Tasks:
 3. Keep AWS permissions off pods by default. If a concrete app feature needs
    AWS access, add EKS Pod Identity for a dedicated service account and a
    resource-scoped role; test allowed and denied operations.
-4. Exercise a failed rollout and recover to a known prior Helm revision/image.
+4. If needed, separately exercise active-release recovery in an approved
+   maintenance window; Phase 5's failure-injection test used an isolated
+   temporary release.
 5. Document the app's stateless recovery model; do not claim backup/restore of
    application data when no persistent data exists.
 
@@ -385,10 +389,8 @@ the lab alone does not satisfy this gate.
    the API reports a subscriber but not confirmation status.
 2. Review a narrowly scoped policy for the Terraform infrastructure role.
    Do not attach the generated Autopilot baseline.
-3. Decide whether to authorize a controlled failed-rollout/rollback exercise in
-   the active lab namespace.
-4. Complete Phase 6-8 hardening, observability, recovery, upgrade, and teardown
+3. Complete Phase 6-8 hardening, observability, recovery, upgrade, and teardown
    work as separate approved exercises.
-5. Destroy the ephemeral lab within the approved runtime and record the
+4. Destroy the ephemeral lab within the approved runtime and record the
    remaining state bucket/resource inventory. A budget alert is not a spending
    cap.
