@@ -5,7 +5,9 @@ data "tls_certificate" "github" {
 }
 
 locals {
-  github_oidc_issuer = "https://token.actions.githubusercontent.com"
+  github_oidc_issuer         = "https://token.actions.githubusercontent.com"
+  github_repository_parts    = split("/", var.github_repository)
+  github_oidc_subject_prefix = "repo:${local.github_repository_parts[0]}@${var.github_owner_id}/${local.github_repository_parts[1]}@${var.github_repository_id}"
   common_tags = merge(var.tags, {
     Module = "iam"
   })
@@ -44,11 +46,11 @@ data "aws_iam_policy_document" "github_assume" {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
       values = each.key == "infra" ? [
-        "repo:${var.github_repository}:environment:eks-infra"
+        "${local.github_oidc_subject_prefix}:environment:eks-infra"
         ] : each.key == "deploy" ? [
-        "repo:${var.github_repository}:environment:eks-lab"
+        "${local.github_oidc_subject_prefix}:environment:eks-lab"
         ] : [
-        "repo:${var.github_repository}:environment:eks-publish"
+        "${local.github_oidc_subject_prefix}:environment:eks-publish"
       ]
     }
   }
