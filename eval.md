@@ -40,7 +40,7 @@ evidence that those controls are configured.
   stakeholders understand that it does not cap or stop spend.
 - [x] Current cost assumptions and planned runtime are compatible with the
   monthly limit; an alert is not treated as a hard cap.
-- [ ] Budget notification subscriber is configured and confirmed if AWS
+- [x] Budget notification subscriber is configured and confirmed if AWS
   requires confirmation; no test spend is created just to trigger an alert.
 - [x] GitHub repository, organization, and protected-branch/environment
   approach are recorded.
@@ -64,17 +64,18 @@ A Python calculation estimates USD 0.70 for four hours and USD 127.67 for
 continuous 730-hour operation with one 20 GiB gp3 node volume; variable data
 processing/transfer, CodeBuild, ECR, S3 state versions, and CloudWatch logs are
 excluded. Budgets reports one email subscriber for each alert but does not
-expose email-confirmation status. Do not include credentials or the recipient's
+expose email-confirmation status. The user confirmed completing the budget
+verification email on 2026-12-16. Do not include credentials or the recipient's
 email address in repository documents.
 
 ### Exit decision
 
-**Blocked**. The account, budget, cost model, no-credit assumption, and `main`
-PR rule are recorded. The notification confirmation cannot be verified through
-the Budgets API; the four PR checks are required and environment restrictions
-are set to `main` with no reviewers, per user choice. All required checks
-passed on PR #2. Verify the budget notification email subscription outside
-the Budgets API. Do not use the budget alert as a spending cap.
+**Pass**. The account, budget, cost model, no-credit assumption, notification
+confirmation, and `main` PR rule are recorded. The user confirmed completing
+the budget verification email; the Budgets API itself does not expose
+confirmation status. The four PR checks are required and environments are
+restricted to `main` with no reviewers, per user choice. Do not use the budget
+alert as a spending cap.
 
 ## Phase 1 - Repository and sample-service definition
 

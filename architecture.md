@@ -52,7 +52,12 @@ The diagram shows logical relationships, not every AWS-managed control-plane con
 - The approved workload region is `eu-north-1`. Do not rely on the CLI default `us-east-1`; set the workload region explicitly in Terraform and deployment workflows.
 - Keep IAM Identity Center's home region (`eu-north-1`) distinct from the workload region where relevant.
 - Require an explicit Terraform environment/region input and apply consistent project, environment, owner, and expiry tags.
-- A USD 40/month monitoring-only AWS Budget is configured in `us-east-1`, with actual-spend notifications at 50%, 80%, and 100%, plus a 100% forecast notification. AWS Budgets reports one email subscriber for each threshold; its API does not expose email-confirmation state. Do not create spend just to test a threshold. Budget alerts can be delayed and do not stop resources.
+- A USD 40/month monitoring-only AWS Budget is configured in `us-east-1`, with
+  actual-spend notifications at 50%, 80%, and 100%, plus a 100% forecast
+  notification. AWS reports one email subscriber for each threshold. The user
+  confirmed completing the verification email on 2026-12-16; the API does not
+  expose confirmation state. Do not create spend just to test a threshold.
+  Budget alerts can be delayed and do not stop resources.
 - AWS Price List values checked on 2026-12-16: EKS Standard is USD 0.10 per cluster-hour, Stockholm `t3.small` Linux is USD 0.0216/hour, a NAT Gateway is USD 0.046/hour, an in-use public IPv4 address is USD 0.005/hour, and gp3 storage is USD 0.0836/GiB-month. The live node root volume is 20 GiB.
 - A script-based baseline estimate is about USD 0.70 for four hours and USD 127.67 for 730 hours of one cluster, one node, one NAT Gateway, its public IPv4 address, and a 20 GiB gp3 volume. It excludes NAT data processing, internet/cross-AZ transfer, CodeBuild job time, ECR, S3 state versions, and CloudWatch logs. The approved budget therefore rules out a continuously running cluster.
 - The account-plan API returned no account-plan record, so cost planning conservatively assumes no Free Tier/credits. The user may revise this if credits are later verified.
@@ -248,8 +253,9 @@ These production choices depend on service availability, data sensitivity, compl
   generated Autopilot baseline was not attached because it included wildcard
   resources and destructive IAM actions. A scoped policy and explicit
   authorization are still required before GitHub can provision infrastructure.
-- The budget notification's email confirmation is not observable from the
-  Budgets API. A controlled rollback test on a temporary release restored its
+- The user confirmed completing the budget verification email on 2026-12-16;
+  its status is not observable from the Budgets API. A controlled rollback
+  test on a temporary release restored its
   known-good image after an intentionally failed upgrade; the active `phase2`
   release remained unchanged.
 - GitHub `main` requires PRs, zero approvals, no bypass, and all four PR checks.

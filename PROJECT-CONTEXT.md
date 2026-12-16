@@ -13,13 +13,13 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 - A controlled rollback test used a separate temporary release in `eks-platform-demo`: upgrade to a nonexistent ECR tag exited with status 1, Helm rolled back to the known-good image, and the active `phase2` release remained `1/1 Running`. The temporary release was removed.
 - GitHub `main` requires PRs, zero approvals, and no bypass/force-push/deletion; it requires `App tests`, `Container build`, `Helm lint and render`, and `Terraform format and validate`. Both `eks-publish` and `eks-lab` environments are main-only with no required reviewers, per user choice. These are deliberate deviations from the original review policy.
 - The user confirmed the account is a dedicated sandbox. AWS CLI profile `eks-project` uses IAM Identity Center SSO and currently resolves to account `237468938923`; workload region is `eu-north-1`. The assigned AdministratorAccess identity is broad.
-- The AWS Budget `eks-platform-lab-monthly-cost` is USD 40/month, with actual alerts at 50%, 80%, and 100%, plus a 100% forecast alert. AWS reports one email subscriber per threshold but does not expose email-confirmation status. The budget does not cap or stop charges.
+- The AWS Budget `eks-platform-lab-monthly-cost` is USD 40/month, with actual alerts at 50%, 80%, and 100%, plus a 100% forecast alert. The user confirmed completing the budget verification email on 2026-12-16; the API does not expose confirmation status. The budget does not cap or stop charges.
 - No Free Tier/credit record was returned by the account-plan API; cost estimates assume no credits. On 2026-12-16, AWS Price List values were EKS Standard USD 0.10/cluster-hour, Stockholm `t3.small` Linux USD 0.0216/hour, NAT Gateway USD 0.046/hour, in-use public IPv4 USD 0.005/hour, and gp3 USD 0.0836/GiB-month. A Python calculation estimates USD 0.70 for four hours and USD 127.67 for 730 hours with one cluster, one node, one NAT Gateway, one public IPv4, and a 20 GiB gp3 volume. NAT data processing/transfer, CodeBuild time, ECR, S3 state versions, and CloudWatch logs are excluded.
 - Live EKS state: `eks-platform-lab` is ACTIVE on Kubernetes `1.37`, with private endpoint access and public API CIDR `49.206.19.153/32`. The node group is ACTIVE with one Ready `t3.small` node and `1/1/2` min/desired/max. CoreDNS, VPC CNI, and kube-proxy are ACTIVE.
 - The EKS public API remains restricted to `49.206.19.153/32`; private access is enabled. The live node root volume is 20 GiB gp3 and reports `Encrypted=false`; treat this as a lab limitation, not a production-ready setting.
 - The CodeBuild deployment runner uses the AVAILABLE `new-connection-git` connection ending in `256386ef-7853-4b33-8d62-584e58f11ca0`; its workflow-job webhook is ACTIVE. Another AVAILABLE connection ending in `1748d953-9156-41fd-bf89-14cf4c150a43` is not selected by the runner.
 - The deploy IAM role has ECR `DescribeImages` scoped to `eks-platform-sample` and namespace-scoped EKS edit access. Publisher/deploy/infrastructure roles now use exact ID-qualified OIDC subjects. The infrastructure role still has no attached permissions. The Autopilot baseline included wildcard resources and destructive IAM actions; it was not attached.
-- Remaining Phase 0-5 gaps: AWS Budgets does not expose whether its email subscriber confirmed the notification, and the infrastructure role has no attached permissions. Phases 6-8 (hardening, observability, recovery, upgrade, and teardown) remain follow-on work.
+- Remaining Phase 0-5 gap: the infrastructure role has no attached permissions. Phases 6-8 (hardening, observability, recovery, upgrade, and teardown) remain follow-on work.
 
 ## Local tools confirmed by the user
 
@@ -60,7 +60,6 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 
 ## Open choices
 
-- Verify the budget notification email subscription outside the Budgets API.
 - Review a narrowly scoped infrastructure-role policy; do not attach the
   generated Autopilot baseline.
 - Observability stack and backup target.

@@ -49,8 +49,9 @@ operational requirements have been independently defined and validated.
 - AWS Budget `eks-platform-lab-monthly-cost` is configured in the Budgets API
   region `us-east-1`: USD 40/month, actual alerts at 50%, 80%, and 100%, and a
   100% forecast alert. AWS reports one email subscriber for each threshold;
-  its API does not expose email-confirmation status. Do not trigger spending
-  just to test an alert threshold.
+  its API does not expose email-confirmation status. The user confirmed
+  completing the budget verification email on 2026-12-16. Do not trigger
+  spending just to test an alert threshold.
 - AWS's [published EKS pricing](https://aws.amazon.com/eks/pricing/) lists a
   standard-support fee of USD 0.10 per cluster-hour (approximately USD 73 for
   730 hours, checked 2026-12-16), before other charges. AWS Price List values
@@ -63,12 +64,12 @@ operational requirements have been independently defined and validated.
   ECR, S3 state versions, and CloudWatch logs are excluded. The account-plan
   API returned no credit record; use the no-credit assumption.
 
-Phase 0 status: account, region, USD 40 alert budget, app, topology, and
-no-credit assumption are recorded. The cost estimate is documented; email
-subscription confirmation is not observable through Budgets API. The user
-selected zero PR approvals. The environments are main-only with no reviewers,
-as selected by the user. Phase 0 remains blocked because the Budgets API
-cannot confirm the budget email subscription.
+Phase 0 status: **Pass**. Account, region, USD 40 alert budget, app, topology,
+and no-credit assumption are recorded. The cost estimate is documented, and
+the user confirmed completing the budget verification email on 2026-12-16.
+The user selected zero PR approvals. The environments are main-only with no
+reviewers, as selected by the user. The Budgets API does not expose email
+confirmation status.
 
 Phase 1 status: the Python service, HTTP tests, `.gitignore`, README, and phase
 directory structure are implemented. The tests and live endpoint smoke test
@@ -385,12 +386,10 @@ the lab alone does not satisfy this gate.
 
 ## Immediate next actions
 
-1. Verify the budget notification email subscription outside the Budgets API;
-   the API reports a subscriber but not confirmation status.
-2. Review a narrowly scoped policy for the Terraform infrastructure role.
+1. Review a narrowly scoped policy for the Terraform infrastructure role.
    Do not attach the generated Autopilot baseline.
-3. Complete Phase 6-8 hardening, observability, recovery, upgrade, and teardown
+2. Complete Phase 6-8 hardening, observability, recovery, upgrade, and teardown
    work as separate approved exercises.
-4. Destroy the ephemeral lab within the approved runtime and record the
+3. Destroy the ephemeral lab within the approved runtime and record the
    remaining state bucket/resource inventory. A budget alert is not a spending
    cap.
