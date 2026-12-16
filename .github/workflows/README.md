@@ -22,23 +22,28 @@ It accepts an immutable image tag, assumes the separate
 `eks-platform-lab-cluster-deploy` role, verifies ECR, updates kubeconfig,
 deploys the Helm chart, waits for rollout, and verifies pod readiness.
 The job runs on the ephemeral AWS CodeBuild runner in the VPC so it can reach
-the restricted EKS API through private networking. The runner project must be
-enabled in Terraform after its GitHub CodeConnections app is authorized.
+the restricted EKS API through private networking. For a new environment, the
+runner project must be enabled in Terraform after its GitHub CodeConnections
+app is authorized.
 The `eks-platform-demo` namespace is pre-created with the cluster-admin
 identity; the deploy role and Helm release do not create or manage it.
 
-Before enabling privileged workflows, confirm the required pull-request checks
-pass. Restrict both environments to `main` and decide whether environment
-approvals are required.
+For a new environment, before enabling privileged workflows, confirm the
+required pull-request checks pass. Restrict both environments to `main` and
+decide whether environment approvals are required.
 The user chose zero required PR approvals and no
 external reviewer; this is a deviation from the original review policy.
 Terraform apply/destroy remains outside these workflows.
 
-Current status: these workflows are published on `phase0-5-completion`; PR #1
-is open and all four checks passed on commit `51a1f72`. The current
-documentation update will trigger a fresh check run. Both environments allow
-only `main` and have no required reviewers, per user choice. `main` requires
-PRs with zero approvals, no bypass, and the four PR workflow checks. The publish and deploy jobs have job-level
-guards for the expected repository and `main`, before AWS credentials are
-requested. Verify the latest checks pass before image publication or
-deployment.
+Current status: the workflows are merged to protected `main`. PR #2 merged the
+OIDC subject correction after all four required checks passed. The publisher
+workflow was then manually run from `main` (run #6) and published image tag
+`7079cd252535f34c10ac17d6ab11bd7767835df0` with digest
+`sha256:7f91e2039cb316e9ed7d481f682143b765a438b9bede98b7e5bf31fb26cffbdc`.
+The manual deployment (run #1) succeeded on the VPC-connected CodeBuild runner:
+Helm release `phase2` is `deployed` in `eks-platform-demo`, and its pod is
+`1/1 Running`. The EKS public API remains restricted to the approved `/32`.
+Both environments allow only `main` and have no required reviewers, per user
+choice. The `main` branch requires PRs with zero approvals, no bypass, and the
+four PR workflow checks. The publisher's push trigger is limited to app and
+container-build inputs; manual dispatch remains available.

@@ -2,33 +2,38 @@
 
 This is a cost-conscious learning project for a secure, repeatable application
 deployment path on Amazon EKS. The first workload is a small stateless Python
-HTTP service. The Phase 0-5 implementation is merged to protected `main`.
+HTTP service. The Phase 0-5 happy path is deployed in a nonproduction lab; this
+is not a production-ready service.
 
 The AWS environment is a nonproduction learning lab, not a production service.
-The EKS cluster and CodeBuild deployment runner are live. The image-publish
-workflow is blocked until the corrected OIDC trust is applied; ECR has no
-published image and the workload namespace has no Helm release. The AWS Budget
-alert is not a spending cap; keep the lab ephemeral and destroy it after
-approved exercises.
+The EKS cluster and CodeBuild deployment runner are live. Helm release `phase2`
+is deployed in `eks-platform-demo`, with one ready pod using the immutable
+`7079cd252535f34c10ac17d6ab11bd7767835df0` image. The AWS Budget alert is not
+a spending cap; keep the lab ephemeral and destroy it after approved exercises.
 
 ## Current phase
 
-Phase 0-5 code and documentation were merged through
-[PR #1](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/pull/1).
-The required `App tests`, `Container build`, `Helm lint and render`, and
-`Terraform format and validate` checks passed before merge. GitHub `main`
-requires pull requests, disallows bypass/force-push/deletion, and requires zero
-PR approvals by user choice. The post-merge image-publish run failed because
-the role trusted a name-only GitHub OIDC subject, but GitHub presented the
-owner/repository-ID-qualified subject. Terraform now encodes the exact
-environment subjects; the reviewed IAM trust update still needs to be applied
-before publication can be retried.
+Phase 0-5 code was merged through
+[PR #1](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/pull/1);
+[PR #2](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/pull/2)
+corrected the GitHub OIDC subject and is also merged. All four required checks
+passed on PR #2. Publisher
+[run #6](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/actions/runs/49860705346)
+published the image to ECR with digest
+`sha256:7f91e2039cb316e9ed7d481f682143b765a438b9bede98b7e5bf31fb26cffbdc`.
+Deployment
+[run #1](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/actions/runs/49861097128)
+completed successfully on the VPC-connected runner. The rollout reported
+`1/1` available and the pod `1/1 Running`.
 
-The lab's OIDC image-publish and namespace-scoped deploy roles exist, but the
-Terraform infrastructure role still has no permissions. The generated
-Autopilot baseline was not attached: it includes wildcard-resource grants and
-destructive IAM actions that need further review. No image is currently in
-`eks-platform-sample`, and `eks-platform-demo` has no workload or Helm release.
+The image-publish and namespace-scoped deploy roles use exact
+repository/environment OIDC subjects. The Terraform infrastructure role still
+has no attached permissions; the generated Autopilot baseline was not attached
+because it included wildcard-resource grants and destructive IAM actions. The
+live node root volume reports `Encrypted=false`, and the budget notification's
+email confirmation cannot be verified through the Budgets API. Failed-rollout
+recovery has not been exercised. These are tracked lab limitations, not
+production-ready defaults.
 
 ## Run and test the service
 
@@ -86,7 +91,7 @@ validates the image without publishing or requiring AWS credentials.
 - `infra/` - Terraform modules, lab environment, state bootstrap, and namespace
   bootstrap manifest
 - `.github/workflows/` - PR checks, immutable image publishing, and controlled
-  lab deployment workflows (currently local only)
+  lab deployment workflows
 - `docs/` - project-document index; architecture and plans currently live at
   the repository root
 

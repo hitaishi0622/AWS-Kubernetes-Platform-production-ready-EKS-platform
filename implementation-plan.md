@@ -15,15 +15,14 @@ operational requirements have been independently defined and validated.
 
 ## Current baseline
 
-- Phases 0-5 implementation is committed as `e534135` on the pushed
-  `phase0-5-completion` branch; PR #1 is open. Remote `main` still points to
-  `de40aa8c57af2855f3cef5bb0c676dcff64c2e63`.
+- Phase 0-5 implementation was merged through PR #1. PR #2 corrected the
+  GitHub OIDC subject mismatch and merged as
+  `7079cd252535f34c10ac17d6ab11bd7767835df0`.
 - Python 3.12.10 was installed with the user's approval. The sample app uses
   only the standard library; its four HTTP integration tests pass.
-- The GitHub repository is public. Remote `main` requires PRs with zero
+- The GitHub repository is public. `main` requires PRs with zero
   approvals, disallows bypass/force-push/deletion, and requires all four PR
-  workflow checks. All four required checks passed on commit `51a1f72`.
-  The current documentation updates will trigger another run. Both
+  workflow checks. All four required checks passed on PR #2. Both
   `eks-publish` and `eks-lab` are restricted to `main` with no reviewers.
 - AWS CLI profile `eks-project` uses IAM Identity Center SSO. Its assigned
   AdministratorAccess permissions are broad; verify account isolation before
@@ -45,8 +44,8 @@ operational requirements have been independently defined and validated.
   apply/destroy, publish images after merge, and manually trigger lab
   deployments. The user chose zero required PR approvals and no external
   reviewer; record this as a deliberate deviation from the original PR-review
-  policy. The `main` PR rule and required checks are configured; environment
-  restrictions remain pending.
+  policy. The `main` PR rule, required checks, and main-only environments are
+  configured.
 - AWS Budget `eks-platform-lab-monthly-cost` is configured in the Budgets API
   region `us-east-1`: USD 40/month, actual alerts at 50%, 80%, and 100%, and a
   100% forecast alert. AWS reports one email subscriber for each threshold;
@@ -73,21 +72,21 @@ cannot confirm the budget email subscription.
 
 Phase 1 status: the Python service, HTTP tests, `.gitignore`, README, and phase
 directory structure are implemented. The tests and live endpoint smoke test
-pass. The initial scaffold commit is published to `main`. Hosted-runner
-verification remains pending.
+pass. The initial scaffold commit is published to `main`; hosted app tests and
+container build also pass, and the workload is live in the EKS lab.
 
-Phase 2 implementation status: the container definition, Helm chart, and
-credential-free pull-request workflow are published on the feature branch.
-PR #1's four hosted checks passed on commit `51a1f72`; the current documentation
-updates will trigger another run. The container build check passed.
+Phase 2 status: the container definition, Helm chart, and credential-free
+pull-request workflow are merged to `main`. All four hosted checks passed on
+PR #2.
 
 Phase 3 implementation status: the state bucket, VPC, EKS, ECR, and OIDC roles
 are live. Terraform format and validation pass, and the cluster endpoint remains
 restricted. The infrastructure role has no attached permissions. A generated
 Autopilot baseline was not attached because it includes wildcard-resource and
-destructive IAM actions; do not use it as-is. The intended policy still needs
-review and explicit authorization. `main` requires PRs and all four PR checks;
-both deployment environments are main-only with no reviewers by user choice.
+destructive IAM actions; do not use it as-is. The image-publish and
+namespace-scoped deploy roles use exact ID-qualified OIDC subjects. `main`
+requires PRs and all four PR checks; both deployment environments are main-only
+with no reviewers by user choice.
 
 ## Phase 0 - Confirm prerequisites and approve a cost envelope
 
@@ -258,19 +257,16 @@ Exit gate: a reviewed change deploys successfully without static AWS
 credentials, and an unauthorized branch/repository cannot assume deployment
 permissions.
 
-Phase 5 implementation status: local workflows use OIDC and separate
-image-publish and namespace-scoped deploy roles. The deploy role has ECR
-`DescribeImages` access scoped to `eks-platform-sample`; the pre-created
-`eks-platform-demo` namespace is checked and not managed by Helm. The
-deployment runner is an ephemeral CodeBuild project in private VPC subnets and
-its GitHub workflow-job webhook is ACTIVE. GitHub `main` requires PRs with zero
-approvals, no bypass, and all four PR checks. PR #1 is open; its latest pushed
-commit passed all required checks. Both environments are main-only with no
-reviewers. ECR is empty and
-the namespace has no image, Helm release, or workload. The local publish/deploy
-jobs now reject refs other than `main` and repositories other than the expected
-repository before obtaining AWS credentials. The live source-to-ECR-to-EKS
-path remains unverified.
+Phase 5 status: publisher run [#6](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/actions/runs/49860705346)
+published immutable image
+`7079cd252535f34c10ac17d6ab11bd7767835df0` with digest
+`sha256:7f91e2039cb316e9ed7d481f682143b765a438b9bede98b7e5bf31fb26cffbdc`.
+Deployment run [#1](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/actions/runs/49861097128)
+used the VPC-connected CodeBuild runner and verified Helm release `phase2`,
+the `eks-platform-demo` namespace, a successful rollout, and one `1/1 Running`
+pod. The cluster API remains restricted to `49.206.19.153/32`. The
+failed-rollout/Helm rollback path has not been exercised. The infrastructure
+role remains unpermissioned; the generated Autopilot policy was not attached.
 
 ## Phase 6 - Harden the workload and exercise recovery
 
@@ -385,14 +381,14 @@ the lab alone does not satisfy this gate.
 
 ## Immediate next actions
 
-1. Confirm required checks pass on the current docs update; the user chose
-   zero required PR approvals, but all four checks are mandatory.
-2. Obtain confirmation before merging PR #1. Main-only environments are
-   configured without required reviewers, per user choice.
-3. Keep the Terraform infrastructure role unpermissioned until its generated
-   baseline is safely narrowed and the user explicitly authorizes attaching it.
-4. After the PR checks pass and it is merged, publish an immutable image and
-   deploy within the approved lab window; verify the image digest, Helm
-   revision, and pod readiness.
-5. Stop/destroy the lab within the approved runtime and record the remaining
-   state bucket/resource inventory. A budget alert is not a spending cap.
+1. Verify the budget notification email subscription outside the Budgets API;
+   the API reports a subscriber but not confirmation status.
+2. Review a narrowly scoped policy for the Terraform infrastructure role.
+   Do not attach the generated Autopilot baseline.
+3. Decide whether to authorize a controlled failed-rollout/rollback exercise in
+   the active lab namespace.
+4. Complete Phase 6-8 hardening, observability, recovery, upgrade, and teardown
+   work as separate approved exercises.
+5. Destroy the ephemeral lab within the approved runtime and record the
+   remaining state bucket/resource inventory. A budget alert is not a spending
+   cap.
