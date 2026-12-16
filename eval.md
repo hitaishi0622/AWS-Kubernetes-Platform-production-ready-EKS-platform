@@ -44,7 +44,7 @@ evidence that those controls are configured.
   requires confirmation; no test spend is created just to trigger an alert.
 - [x] GitHub repository, organization, and protected-branch/environment
   approach are recorded.
-- [ ] PR workflows have no AWS credentials; Terraform apply/destroy require a
+- [x] PR workflows have no AWS credentials; Terraform apply/destroy require a
   manual trigger from protected `main` and explicit review/approval.
 - [x] Cost estimates use the confirmed credit status or an explicit
   no-credit assumption.
@@ -55,9 +55,11 @@ evidence that those controls are configured.
 
 Account `237468938923`, region `eu-north-1`, profile `eks-project`, USD 40
 monthly budget, Python sample, and the two-AZ/one-NAT/private-node topology are
-recorded. AWS Price List values checked 2026-12-16 include EKS Standard
-USD 0.10/cluster-hour, Stockholm `t3.small` Linux USD 0.0216/hour, NAT Gateway
-USD 0.046/hour, in-use public IPv4 USD 0.005/hour, and gp3 USD 0.0836/GiB-month.
+recorded. The OIDC trust plan was run from protected `main`, reviewed, and
+explicitly approved before apply. AWS Price List values checked on 2026-12-16
+include EKS Standard USD 0.10/cluster-hour, Stockholm `t3.small` Linux
+USD 0.0216/hour, NAT Gateway USD 0.046/hour, in-use public IPv4
+USD 0.005/hour, and gp3 USD 0.0836/GiB-month.
 A Python calculation estimates USD 0.70 for four hours and USD 127.67 for
 continuous 730-hour operation with one 20 GiB gp3 node volume; variable data
 processing/transfer, CodeBuild, ECR, S3 state versions, and CloudWatch logs are
@@ -71,8 +73,8 @@ email address in repository documents.
 PR rule are recorded. The notification confirmation cannot be verified through
 the Budgets API; the four PR checks are required and environment restrictions
 are set to `main` with no reviewers, per user choice. All required checks
-passed on the latest pushed commit; the current documentation update must pass
-its own rerun. Do not use the budget alert as a spending cap.
+passed on PR #2. Verify the budget notification email subscription outside
+the Budgets API. Do not use the budget alert as a spending cap.
 
 ## Phase 1 - Repository and sample-service definition
 
@@ -99,44 +101,41 @@ AWS key patterns, private keys, configured alert email, or Terraform state.
 ### Exit decision
 
 **Pass** for the repository layout and sample-service contract. Branch
-protection and hosted-runner CI checks remain open implementation tasks; no AWS
-infrastructure is required for this acceptance gate.
+protection and hosted-runner CI checks are configured and passing.
 
 ## Phase 2 - Container, Helm, and pull-request validation
 
 ### Criteria
 
-- [ ] A GitHub-hosted runner builds the container image successfully without
+- [x] A GitHub-hosted runner builds the container image successfully without
   requiring Docker/WSL on the developer's machine.
 - [x] Helm lint and template rendering pass with the lab values.
 - [x] Rendered resources include the intended Deployment and ClusterIP Service,
   health probes, resource requests/limits, and configurable image reference.
 - [x] Supported pod hardening defaults are present and compatible with the
   application.
-- [ ] Pull-request checks run app tests, build, Terraform checks, and Helm
+- [x] Pull-request checks run app tests, build, Terraform checks, and Helm
   checks as applicable.
 - [x] Pull-request validation does not receive AWS deployment credentials.
 
 ### Evidence
 
-Local validation on 2026-12-16 passed: four app integration tests, Helm lint
-and rendering, recursive Terraform formatting, and validation of bootstrap and
-lab Terraform configurations. Docker is unavailable locally. PR #1 is open and
-all four hosted checks passed on the implementation commit. The documentation
-follow-up must pass its own required-check run before merge.
+The four app integration tests, Helm lint/render, container build, recursive
+Terraform formatting, and bootstrap/lab validation passed in GitHub Actions on
+PR #2. Docker is unavailable locally and is not required.
 
 ### Exit decision
 
-**Blocked** until the workflow is published in a PR and hosted checks pass
-without AWS credentials. A local Docker installation is not an acceptance
-requirement.
+**Pass**. Hosted checks build the container and validate the app, chart, and
+Terraform without AWS credentials. A local Docker installation is not an
+acceptance requirement.
 
 ## Phase 3 - Terraform foundation and AWS identity model
 
 ### Criteria
 
 - [x] Terraform formatting and validation pass for the selected configuration.
-- [ ] Remote state uses the approved encryption, versioning, access, and locking
+- [x] Remote state uses the approved encryption, versioning, access, and locking
   design; the main infrastructure does not silently use local state.
 - [x] The plan describes the intended two-AZ VPC, private worker subnets, EKS,
   bounded managed node group, ECR, and tags.
@@ -144,12 +143,12 @@ requirement.
   unrestricted public CIDR is present.
 - [ ] Human, infrastructure, image-publishing, and cluster-deployment access
   are separated and scoped.
-- [ ] GitHub OIDC trust is restricted to the intended repository and approved
+- [x] GitHub OIDC trust is restricted to the intended repository and approved
   refs/environments; long-lived AWS keys are not used.
 - [x] ECR image tags are immutable and image retention/scanning choices are
   documented with cost implications.
 - [x] EKS and add-on versions are currently supported at implementation time.
-- [ ] A human reviews the plan, exposure, and estimated costs before any apply.
+- [x] A human reviews the plan, exposure, and estimated costs before any apply.
 
 ### Evidence
 
@@ -160,19 +159,19 @@ Live checks on 2026-12-16 found EKS `1.37`, active CoreDNS
 `49.206.19.153/32`, with private access enabled. The ECR repository is
 immutable, scan-on-push, and has lifecycle retention. The S3 state bucket is
 versioned, AES256-encrypted, and has public access blocked; Terraform uses
-native `use_lockfile`. The infrastructure role currently has no policy. An
-isolated no-refresh plan was analyzed by Autopilot, but its generated baseline
-had four wildcard-resource warnings and destructive IAM actions and was not
-attached. GitHub `main` requires PRs with zero approvals and all four PR checks;
-the referenced deployment environments are unconfigured. The current node's
-gp3 root volume is 20 GiB and
-reports `Encrypted=false`.
+native `use_lockfile`. The reviewed and approved OIDC plan changed only the
+three existing role trust policies (`0` added, `3` changed, `0` destroyed).
+Publisher and deploy trusts use exact ID-qualified GitHub subjects and
+environment conditions. The infrastructure role remains without attached
+permissions; the generated Autopilot baseline had wildcard-resource warnings
+and destructive IAM actions and was not attached. The current node's 20 GiB
+gp3 root volume reports `Encrypted=false`.
 
 ### Exit decision
 
-**Blocked**. The live network and cluster satisfy the restricted-access
-requirements, but infrastructure-role permissions, GitHub protections, state
-access for the pipeline, and a reviewed policy/plan are incomplete. Do not
+**Blocked** for automated infrastructure provisioning because the
+infrastructure role remains unpermissioned. Remote state, OIDC trust, plan
+review, GitHub protections, and restricted cluster access are verified. Do not
 attach the generated Autopilot baseline or enable Terraform automation.
 
 ## Phase 4 - Provisioning and cluster access
@@ -223,51 +222,50 @@ limitation to address before production use.
 
 ### Exit decision
 
-**Pass** when cluster, network, node, and access checks succeed with no
-unintended public exposure. Otherwise stop and fix the root cause before
-application deployment.
+**Pass**. Live checks verified the cluster, network, node, and access controls
+with no unintended public API exposure. The API remains restricted to the
+workstation CIDR, and the deploy workflow uses the VPC-connected runner.
 
 ## Phase 5 - Build, publish, and deploy
 
 ### Criteria
 
-- [ ] A protected workflow builds and publishes an image tagged with an
+- [x] A protected workflow builds and publishes an image tagged with an
   immutable commit SHA or release identifier.
 - [x] GitHub OIDC authenticates the workflow with short-lived credentials;
   static AWS keys are absent.
-- [ ] The published ECR image and digest match the workflow's build.
+- [x] The published ECR image and digest match the workflow's build.
 - [x] The deploy role is separate from the image-publish role and has only
   required cluster deployment permissions.
 - [x] Deployment explicitly targets the approved account, region, cluster, and
   namespace.
-- [ ] Helm deployment completes and Kubernetes reports the workload Ready.
+- [x] Helm deployment completes and Kubernetes reports the workload Ready.
 - [ ] A failed rollout fails the workflow and leaves enough evidence to
   diagnose/rollback.
-- [ ] Forks and unapproved refs cannot obtain AWS permissions.
+- [x] Forks and unapproved refs cannot obtain AWS permissions.
 
 ### Evidence
 
-The local `publish-image.yml` and `deploy-lab.yml` use OIDC and contain no
-static AWS credentials. The publish workflow uses a commit-SHA tag; the deploy
-workflow is manual, verifies ECR, uses Helm `--atomic --wait`, and checks
-rollout/pod readiness. Both jobs now have job-level guards for the expected
-repository and `main` before any AWS credentials are requested.
-
-The live deploy IAM role has `eks:DescribeCluster` and repository-scoped
-`ecr:DescribeImages`; its EKS edit access is scoped to namespace
-`eks-platform-demo`. The CodeBuild runner and webhook are live. GitHub currently
-reports the first PR workflow run in progress and no environments; `main`
-requires PRs with zero approvals and all four PR checks. ECR
-has no images, and the namespace has no Helm release or pods. The zero-approval
-PR choice is a documented deviation; the user chose no environment reviewers.
-No end-to-end source-to-ECR-to-EKS run has occurred.
+Publisher run [#6](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/actions/runs/49860705346)
+succeeded on protected `main`, publishing immutable image tag
+`7079cd252535f34c10ac17d6ab11bd7767835df0` with digest
+`sha256:7f91e2039cb316e9ed7d481f682143b765a438b9bede98b7e5bf31fb26cffbdc`.
+The deploy role is separate from the publisher role, has repository-scoped
+`ecr:DescribeImages`, and namespace-scoped EKS edit access. Deployment run
+[#1](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/actions/runs/49861097128)
+used the VPC-connected CodeBuild runner. It observed `eks-platform-demo`
+`Active`, Helm release `phase2` `deployed`, successful rollout,
+`availableReplicas: 1`, and pod `1/1 Running` with the published image.
+The API remains restricted to `49.206.19.153/32`. PR #2's four required checks
+passed. The workflow uses `--atomic --wait` and checks rollout status, but the
+failed-rollout/Helm rollback behavior has not been exercised.
 
 ### Exit decision
 
-**Blocked** until the workflows are published, protected checks/environments
-are configured, an immutable image digest is verified, and the workload is
-deployed and observed Ready. The failed-rollout/rollback behavior must also be
-exercised or explicitly left pending.
+**Blocked** only on a controlled failed-rollout/rollback exercise. The normal
+source-to-ECR-to-EKS path, immutable digest, readiness, OIDC restriction, and
+protected-check requirements are verified. Do not inject a failing deployment
+into the active release without explicit approval.
 
 ## Phase 6 - Workload hardening and recovery
 

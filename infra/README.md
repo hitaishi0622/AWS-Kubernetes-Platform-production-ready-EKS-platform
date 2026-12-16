@@ -1,9 +1,10 @@
 # Terraform infrastructure
 
 Terraform defines the state bootstrap, lab network, EKS, ECR, OIDC roles, and
-CodeBuild deployment runner. The lab infrastructure is already applied in
-account `237468938923` and region `eu-north-1`; this file distinguishes that live
-state from the workflow and policy work that is still pending.
+CodeBuild deployment runner. The lab infrastructure is applied in account
+`237468938923` and region `eu-north-1`; the Phase 0-5 application delivery
+happy path is also deployed. This file records remaining lab limitations and
+the boundary between manual infrastructure changes and automated app delivery.
 
 ## Layout
 
@@ -94,10 +95,12 @@ Before any follow-on apply:
 GitHub OIDC role trust uses the immutable owner and repository IDs in the
 environment-qualified `sub` claim. The failed image-publish run presented
 `repo:hitaishi0622@108267300/AWS-Kubernetes-Platform-production-ready-EKS-platform@1496613920:environment:eks-publish`;
-the role still trusted the older name-only subject. The lab variables now
-provide those IDs so all three environment roles use exact `StringEquals`
-subjects. Review and apply this trust update before rerunning image publication;
-do not replace it with a wildcard subject.
+the role still trusted the older name-only subject. PR #2 updated the lab
+configuration to use these IDs, and the approved plan changed only the three
+existing IAM role trust policies (`0` added, `3` changed, `0` destroyed). The
+live publisher and deploy roles now have exact `StringEquals` subjects; the
+infrastructure role also remains limited to its exact environment subject but
+has no attached permissions. Do not replace these conditions with a wildcard.
 
 ## Phase 4 applied state
 
@@ -160,9 +163,9 @@ GitHub App installation. Before enabling the webhook:
    webhook is filtered to the exact workflow; the workflow itself only runs the
    deployment job on `main`.
 6. Protect `main` and restrict GitHub environment `eks-lab` to `main` before
-   running the workflow. Decide whether to require an environment reviewer
-   before enabling deployment; this is separate from the user's zero-approval
-   PR choice and is still unresolved.
+   running the workflow. The user chose no required environment reviewers;
+   this is separate from the zero-approval PR choice and is a recorded
+   deviation from the original review policy.
 
 Keep the CodeBuild service role permissions limited to CloudWatch logs,
 temporary VPC network-interface management, and this one GitHub connection.
@@ -193,12 +196,22 @@ verifies this namespace exists and tells Helm not to render/manage it.
 
 ## Phase 5 publication and deployment status
 
-The workflows are published on `phase0-5-completion` and PR #1 is open; its
-four PR checks passed on commit `51a1f72`. The current documentation update
-will trigger a fresh check run. `main` requires PRs with zero approvals, no
-bypass, and those four checks. Both environments allow only `main` and have no
-required reviewers, per user choice. The
-ECR repository currently has no images, and `eks-platform-demo` has no Helm
-release or application pods. The user chose zero required PR approvals; record
-this as a deviation from the original review policy. Confirm the latest
-required checks pass before enabling privileged workflows.
+PR #2 merged after all four required checks passed. The corrected OIDC trust
+was applied from protected `main`. Publisher run
+[#6](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/actions/runs/49860705346)
+published tag `7079cd252535f34c10ac17d6ab11bd7767835df0` with digest
+`sha256:7f91e2039cb316e9ed7d481f682143b765a438b9bede98b7e5bf31fb26cffbdc`.
+Deployment
+[run #1](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/actions/runs/49861097128)
+used the VPC-connected CodeBuild runner. It confirmed the pre-created
+`eks-platform-demo` namespace was `Active`, installed Helm release `phase2`
+with `namespace.create=false`, and verified `deployment
+phase2-eks-platform-sample successfully rolled out`, `availableReplicas: 1`,
+and one pod in `1/1 Running` state. The API allow-list remains restricted to
+`49.206.19.153/32`.
+
+The user chose zero required PR approvals and no required environment reviewers;
+both are recorded deviations from the original review policy. The failed
+rollout/rollback path has not been exercised. The infrastructure role remains
+unpermissioned, and the node root volume is unencrypted; the lab is not
+production-ready.

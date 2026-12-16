@@ -1,6 +1,7 @@
 # AWS Kubernetes Platform Architecture
 
-**Status:** Implemented learning-lab foundation; GitHub publication and workload deployment pending
+**Status:** Phase 0-5 happy path deployed in a nonproduction lab; follow-on
+hardening and failure-recovery exercises remain
 **Last updated:** 2026-12-16 (Asia/Calcutta)
 **Related documents:** [`PROBLEM-STATEMENT.md`](PROBLEM-STATEMENT.md), [`PROJECT-CONTEXT.md`](PROJECT-CONTEXT.md), [`implementation-plan.md`](implementation-plan.md), [`edgecase.md`](edgecase.md), [`eval.md`](eval.md)
 
@@ -89,9 +90,8 @@ The repository separates concerns using this layout:
 └── .gitignore           # state, credentials, kubeconfig, local build output
 ```
 
-The Phase 0-5 implementation is currently on local branch
-`phase0-5-completion`; these workflow files have not yet been published or run
-on GitHub.
+The Phase 0-5 implementation and the OIDC subject correction are merged to
+protected `main`. All four required PR checks pass on the correction PR.
 
 ### 5.1 CI workflow
 
@@ -106,18 +106,16 @@ For this personal lab, keep Terraform plan/apply/destroy out of pull-request and
 
 Local Docker is optional. Use GitHub-hosted runners for image builds so local Docker/WSL setup does not block the project.
 
-Current status: the CodeBuild runner and its workflow-job webhook are active in
-the VPC, and the runner uses an AVAILABLE GitHub CodeConnections connection.
-The repository's `main` branch now requires PRs and disallows bypass, force
-pushes, and deletion, with zero approvals by user choice. It requires the
-`App tests`, `Container build`, `Helm lint and render`, and
-`Terraform format and validate` checks; all four passed on PR #1's
-implementation commit. The documentation update will trigger a fresh check
-run. No GitHub environments have been created. The zero-approval choice is a
-deliberate deviation. The environment's deployment-branch/approval policy
-remains pending before privileged workflows run.
-The local image-publish and deploy workflows have job-level main-branch and
-repository guards in addition to their step-level checks.
+Current status: the CodeBuild runner and its workflow-job webhook are active
+in the VPC, and the runner uses an AVAILABLE GitHub CodeConnections connection.
+The repository's `main` branch requires PRs and disallows bypass, force pushes,
+and deletion, with zero approvals by user choice. It requires the `App tests`,
+`Container build`, `Helm lint and render`, and `Terraform format and validate`
+checks; all four passed on PR #2. The `eks-publish` and `eks-lab` environments
+are restricted to `main` and have no required reviewers, per user choice. The
+publisher and deploy workflows have job-level repository/ref guards before
+requesting AWS credentials, and their roles use exact ID-qualified OIDC
+subjects.
 
 ### 5.2 Terraform state
 
@@ -238,9 +236,11 @@ These production choices depend on service availability, data sensitivity, compl
   Ready `t3.small` node, active CoreDNS/VPC CNI/kube-proxy add-ons, and the
   public EKS endpoint restricted to `49.206.19.153/32`. Private endpoint access
   is enabled for the VPC-connected CodeBuild runner.
-- The namespace `eks-platform-demo` exists, but ECR
-  `eks-platform-sample` has no images and the namespace has no Helm release or
-  application pods.
+- ECR `eks-platform-sample` contains image
+  `7079cd252535f34c10ac17d6ab11bd7767835df0` with digest
+  `sha256:7f91e2039cb316e9ed7d481f682143b765a438b9bede98b7e5bf31fb26cffbdc`.
+  Helm release `phase2` is deployed in `eks-platform-demo`; the deployment has
+  one available replica and its pod is `1/1 Running`.
 - The current node's 20 GiB gp3 root volume reports `Encrypted=false`. This is
   a nonproduction lab limitation; configure encrypted node storage before any
   production use.
@@ -248,6 +248,8 @@ These production choices depend on service availability, data sensitivity, compl
   generated Autopilot baseline was not attached because it included wildcard
   resources and destructive IAM actions. A scoped policy and explicit
   authorization are still required before GitHub can provision infrastructure.
+- The budget notification's email confirmation is not observable from the
+  Budgets API. The failed-rollout/Helm rollback path has not been exercised.
 - GitHub `main` requires PRs, zero approvals, no bypass, and all four PR checks.
   The `eks-publish`/`eks-lab` environments are restricted to `main` with no
   required reviewers, per the user's choice. The user selected zero required
