@@ -1,6 +1,6 @@
 # Project Context
 
-**Last updated:** 2026-12-16 (Asia/Calcutta)
+**Last updated:** 2026-12-17 (Asia/Calcutta)
 
 ## Project intent
 
@@ -19,7 +19,14 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 - The EKS public API remains restricted to `49.206.19.153/32`; private access is enabled. The live node root volume is 20 GiB gp3 and reports `Encrypted=false`; treat this as a lab limitation, not a production-ready setting.
 - The CodeBuild deployment runner uses the AVAILABLE `new-connection-git` connection ending in `256386ef-7853-4b33-8d62-584e58f11ca0`; its workflow-job webhook is ACTIVE. Another AVAILABLE connection ending in `1748d953-9156-41fd-bf89-14cf4c150a43` is not selected by the runner.
 - The deploy IAM role has ECR `DescribeImages` scoped to `eks-platform-sample` and namespace-scoped EKS edit access. Publisher/deploy/infrastructure roles now use exact ID-qualified OIDC subjects. The infrastructure role still has no attached permissions. The Autopilot baseline included wildcard resources and destructive IAM actions; it was not attached.
-- Remaining Phase 0-5 gap: the infrastructure role has no attached permissions. Phases 6-8 (hardening, observability, recovery, upgrade, and teardown) remain follow-on work.
+- Phase 3 infrastructure automation remains blocked after a guarded partial
+  apply. PR #6 and PR #7 added and corrected the protected Terraform workflow.
+  Launch template `lt-0b976e7eaddfff87b` was created, but the replacement
+  node group was not created. The old `eks-platform-lab-nodes` node group
+  remains ACTIVE and the sample pod remains `1/1 Running`. The temporary
+  managed policy was detached and deleted; `infrastructure_managed_policy_arns`
+  remains empty. AWS managed-policy size limits prevented completing the
+  temporary refresh policy. The cluster and worker continue to incur charges.
 
 ## Local tools confirmed by the user
 
