@@ -106,14 +106,6 @@ jobs:
           IMAGE_TAG: ${{ inputs.image_tag }}
         run: |
           kubectl get namespace "${EKS_NAMESPACE}"
-          kubectl label namespace "${EKS_NAMESPACE}" \
-            pod-security.kubernetes.io/enforce=restricted \
-            pod-security.kubernetes.io/enforce-version=latest \
-            pod-security.kubernetes.io/audit=restricted \
-            pod-security.kubernetes.io/audit-version=latest \
-            pod-security.kubernetes.io/warn=restricted \
-            pod-security.kubernetes.io/warn-version=latest \
-            --overwrite
           helm upgrade --install phase2 chart \
             --namespace "${EKS_NAMESPACE}" \
             --wait \
