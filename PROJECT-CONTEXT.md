@@ -35,6 +35,11 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
   service traffic succeeds, cross-namespace traffic is denied, external egress
   is denied, and the sample pod remains `1/1 Running` without AWS permissions.
   Pod Identity is not applicable because the app makes no AWS API calls.
+- Phase 7 observability is implemented and verified as a temporary exercise.
+  Metrics Server and the Prometheus/Grafana/Alertmanager stack returned live
+  node/pod metrics and the sample dashboard. Prometheus loaded the availability
+  rule. Alertmanager delivered a unique test alert to the temporary webhook.
+  The stack was removed and the node group was restored to desired size one.
 
 ## Local tools confirmed by the user
 
@@ -78,7 +83,7 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 - Review a narrowly scoped infrastructure-role policy; do not attach the
   generated Autopilot baseline.
 - Observability stack and backup target.
-- Phase 6 is implemented. Complete Phase 7-8 exercises and destroy the ephemeral lab when finished.
+- Phase 6-7 are implemented. Complete Phase 8 and destroy the ephemeral lab when finished.
 
 ## Context maintenance
 

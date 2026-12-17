@@ -51,10 +51,9 @@ Run:
 .\scripts\phase7-test-alert.ps1
 ```
 
-The script scales `phase2-eks-platform-sample` to zero for 75 seconds. The
-`Phase7SampleUnavailable` rule waits one minute before firing, so the alert
-must progress through Prometheus and Alertmanager before the script restores
-the deployment.
+The script sends a unique `Phase7SampleUnavailable` test alert directly to
+Alertmanager. This deterministically verifies Alertmanager routing to the
+temporary webhook independently of Prometheus evaluation timing.
 
 Verify delivery:
 
@@ -63,7 +62,7 @@ kubectl --kubeconfig .\eks-platform-lab.kubeconfig -n phase7-observability exec 
 ```
 
 The webhook record demonstrates that the alert reached an explicit temporary
-notification destination. Restore the pod is automatic in the test script.
+notification destination.
 
 ## Dashboard panels
 
