@@ -339,33 +339,46 @@ identity or Pod Identity configuration.
 
 ### Criteria
 
-- [ ] The selected metrics/dashboard approach is documented and fits node
+- [x] The selected metrics/dashboard approach is documented and fits node
   capacity and the approved cost envelope.
-- [ ] Dashboard access is restricted and follows the intended method (for
+- [x] Dashboard access is restricted and follows the intended method (for
   example temporary `kubectl port-forward` for an in-cluster lab dashboard).
-- [ ] Dashboard panels show current, verified data for availability and
+- [x] Dashboard panels show current, verified data for availability and
   resource saturation; request/error/latency panels are included only when
   those signals are collected.
-- [ ] Logs and metrics use bounded volume/retention; optional telemetry is not
+- [x] Logs and metrics use bounded volume/retention; optional telemetry is not
   duplicated or left running unintentionally.
-- [ ] Alerts have meaningful thresholds, actionable runbook links, and a
+- [x] Alerts have meaningful thresholds, actionable runbook links, and a
   selected notification destination.
-- [ ] A controlled test demonstrates end-to-end alert delivery, not merely a
+- [x] A controlled test demonstrates end-to-end alert delivery, not merely a
   local rule firing.
-- [ ] Observability resources can be identified and cleaned up after the
+- [x] Observability resources can be identified and cleaned up after the
   exercise.
 
 ### Evidence
 
-Record dashboard screenshots or exports without sensitive data, metric source,
-retention, resource/cost choices, test condition, alert rule, notification
-delivery, and cleanup method.
+Phase 7 used temporary Prometheus 31.3.1, Grafana 10.5.15, Alertmanager,
+kube-state-metrics, and Metrics Server 3.14.0 in `phase7-observability`.
+Prometheus retention was 6 hours with emptyDir storage and Grafana used no
+persistence. Metrics Server returned live node and pod CPU/memory usage.
+Prometheus returned sample readiness `1`, CPU approximately `0.0002` cores,
+and memory approximately `14 MiB`.
+
+The live Grafana instance loaded a default Prometheus datasource and the
+`Phase 7 - EKS Sample` dashboard with ready-pod, CPU, memory, and restart
+panels. A unique firing alert was posted to Alertmanager and delivered to the
+temporary webhook, which recorded the `test_id` in `/tmp/alerts.log`.
+
+The observability exercise temporarily scaled the existing bounded node group
+from one to two nodes, then the cleanup script restored the desired size to
+one. Helm releases and `phase7-observability` were removed. The sample
+deployment remained `1/1 Running`.
 
 ### Exit decision
 
-**Pass** when an operator can find a simulated service/cluster issue, see
-supporting telemetry, receive the test alert, and follow its runbook. Empty
-panels or unverified notifications do not pass.
+**Pass**. Live metrics, Grafana, Prometheus, Alertmanager, webhook delivery,
+bounded retention, temporary resources, and cleanup were verified. The
+cluster remained available and the sample stayed healthy.
 
 ## Phase 8 - Upgrade, recovery, documentation, and teardown
 

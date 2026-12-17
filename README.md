@@ -11,6 +11,14 @@ is deployed in `eks-platform-demo`, with one ready pod using the immutable
 `7079cd252535f34c10ac17d6ab11bd7767835df0` image. The AWS Budget alert is not
 a spending cap; keep the lab ephemeral and destroy it after approved exercises.
 
+## Phase 7 status
+
+Phase 7 observability is implemented with a temporary Prometheus/Grafana/
+Alertmanager exercise. Metrics Server and the observability stack were verified
+live, then removed; the node group was restored to one node. See
+[Phase 7 observability](./docs/phase7-observability.md) for setup, alert
+delivery, retention, dashboard access, and cleanup.
+
 ## Current phase
 
 Phase 0-5 code was merged through
