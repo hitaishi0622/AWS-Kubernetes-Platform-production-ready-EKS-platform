@@ -111,11 +111,14 @@ jobs:
               actions = change.get("change", {}).get("actions", [])
               if actions != ["no-op"]:
                   actual[change["address"]] = actions
-          expected = {
+          full_replacement = {
               "module.eks.aws_launch_template.encrypted_nodes": ["create"],
               "module.eks.aws_eks_node_group.this": ["create", "delete"],
           }
-          if actual != expected:
+          continuation_after_partial_apply = {
+              "module.eks.aws_eks_node_group.this": ["create", "delete"],
+          }
+          if actual not in (full_replacement, continuation_after_partial_apply):
               raise SystemExit("Plan differs from the authorized Phase 3 node-group replacement; apply was stopped. Changed addresses/actions: " + json.dumps(actual, sort_keys=True))
           print("Plan contains only the encrypted launch template creation and managed node-group replacement.")
           PY
