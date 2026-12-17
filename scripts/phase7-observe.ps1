@@ -11,7 +11,11 @@ helm repo update
 kubectl --kubeconfig $kubeconfig create namespace $namespace --dry-run=client -o yaml |
   kubectl --kubeconfig $kubeconfig apply -f -
 
-$password = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24)).ToLower()
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$bytes = New-Object byte[] 24
+$rng.GetBytes($bytes)
+$rng.Dispose()
+$password = [Convert]::ToHexString($bytes).ToLower()
 kubectl --kubeconfig $kubeconfig -n $namespace create secret generic phase7-grafana-admin `
   --from-literal=admin-user=admin `
   --from-literal=admin-password=$password `
