@@ -173,25 +173,27 @@ Autopilot candidate for that exact replacement plan also had three
 wildcard-resource warnings and did not cover the full infrastructure lifecycle,
 so it was not attached.
 
-On 2026-12-17 the user authorized completing Phase 3 without a manual plan or
-policy review and clarified that this personal project has no four-hour
-runtime limit. The protected Terraform workflow is being added locally with
-an exact-plan guard for the encrypted node-group replacement. Execution still
-requires publishing and merging the workflow through protected `main` and
-making the plan-specific permissions available to the OIDC infrastructure
-role. The local AWS session does not contain the `eks-project` profile, and
-GitHub CLI is not installed in this environment. No policy was created or
-attached and no apply was run in this session. The cluster and worker remain
-billable while running.
+On 2026-12-17 the user authorized completing Phase 3 without manual plan or
+policy review and removed the four-hour runtime limit. PR #6 published the
+protected Terraform workflow, and PR #7 added continuation handling for the
+launch template already created during partial apply. The temporary managed
+policy was attached only for the runs and was then detached and deleted.
 
 ### Exit decision
 
-**In progress** for automated infrastructure provisioning. The four-hour
-runtime limit is removed. The infrastructure role remains unpermissioned, and
-the local workflow must still be published and the temporary scoped permissions
-made available before the protected apply can run. Remote state, OIDC trust,
-GitHub protections, and restricted cluster access are verified. Do not attach
-the generated Autopilot baseline.
+**Blocked** for the encrypted node-group replacement. PR #6 published the
+guarded Terraform workflow and PR #7 fixed continuation after a partial
+apply. Protected `main` runs #1-9 showed the exact plan guard can identify
+the intended replacement, but the temporary managed policy exceeded the
+6144-character AWS policy limit while supplying the Terraform refresh reads.
+The partial run created launch template
+`lt-0b976e7eaddfff87b`; it did not create
+`eks-platform-lab-nodes-encrypted`. The old
+`eks-platform-lab-nodes` node group remains ACTIVE. The temporary policy was
+detached and deleted; `infrastructure_managed_policy_arns` remains empty.
+The sample pod remains `1/1 Running`. The old worker and cluster continue to
+incur charges. Do not claim Phase 3 complete until a replacement node group
+with an encrypted root volume is verified and the old node group is gone.
 
 ## Phase 4 - Provisioning and cluster access
 

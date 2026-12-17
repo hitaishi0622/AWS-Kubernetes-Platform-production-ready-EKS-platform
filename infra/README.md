@@ -140,6 +140,15 @@ by Git. There is no four-hour runtime gate for this personal learning project.
 The cluster, worker, and NAT gateway continue to incur charges while running;
 destroy the lab when it is no longer needed.
 
+The guarded Terraform workflow is merged through PR #6 and PR #7. A protected
+run reached an exact `1 to add, 0 to change, 1 to destroy` continuation plan
+and created launch template `lt-0b976e7eaddfff87b`, but it did not complete
+the replacement node group. The temporary managed policy was detached and
+deleted after AWS rejected a larger policy version because managed policies
+are limited to 6144 characters. The old node group remains active and the
+sample pod remains `1/1 Running`; do not claim the encrypted replacement is
+complete.
+
 ## GitHub deployment runner
 
 The deployment workflow uses an ephemeral AWS CodeBuild-hosted GitHub Actions
