@@ -140,6 +140,11 @@ by Git. There is no four-hour runtime gate for this personal learning project.
 The cluster, worker, and NAT gateway continue to incur charges while running;
 destroy the lab when it is no longer needed.
 
+The VPC CNI add-on configuration enables Kubernetes network policy
+enforcement with `"enableNetworkPolicy":"true"`. The sample namespace uses
+restricted Pod Security Admission and the chart applies default-deny ingress/
+egress NetworkPolicies plus same-namespace service and DNS allowances.
+
 The guarded Terraform workflow is merged through PR #6 and PR #7. A protected
 run reached an exact `1 to add, 0 to change, 1 to destroy` continuation plan
 and created launch template `lt-0b976e7eaddfff87b`. The temporary inline

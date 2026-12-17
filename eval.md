@@ -296,32 +296,44 @@ failure injection.
 
 ### Criteria
 
-- [ ] Probes, finite resource requests/limits, namespace, and service-account
+- [x] Probes, finite resource requests/limits, namespace, and service-account
   settings match the design.
-- [ ] Pod security settings are enabled where compatible, or an exception is
+- [x] Pod security settings are enabled where compatible, or an exception is
   documented with rationale.
-- [ ] Network policies are tested and enforced by the selected CNI; an applied
+- [x] Network policies are tested and enforced by the selected CNI; an applied
   policy alone is not evidence of enforcement.
-- [ ] Pods have no AWS permissions by default.
-- [ ] If Pod Identity is in scope, allowed operations succeed and out-of-scope
+- [x] Pods have no AWS permissions by default.
+- [x] If Pod Identity is in scope, allowed operations succeed and out-of-scope
   operations are denied for the dedicated role/resource.
 - [x] An intentionally failed or unhealthy release is detected and rolled back
   to a known-good chart/image revision.
-- [ ] The stateless recovery boundary is documented; no nonexistent app-data
+- [x] The stateless recovery boundary is documented; no nonexistent app-data
   backup is claimed.
 
 ### Evidence
 
 The isolated Helm rollback exercise recorded in Phase 5 verified failure
 detection, rollback to the known-good image, and post-rollback readiness. No
-failure was injected into the active `phase2` release. Record remaining
-workload settings, allowed/denied network and IAM checks, and mark Pod Identity
-**Not applicable** if the app has no AWS API need.
+failure was injected into the active `phase2` release. The chart uses a restricted namespace and pod security context, disables
+service-account token mounting, and sets finite CPU/memory requests and limits.
+The VPC CNI add-on uses network policy enforcement with
+`enableNetworkPolicy=true`. Live tests confirmed:
+
+- same-namespace traffic to the ClusterIP succeeds;
+- traffic from `default` to the service ClusterIP times out;
+- sample-pod external TCP egress to `1.1.1.1:443` is denied;
+- the namespace is labeled with restricted Pod Security Admission;
+- the pod remains `1/1 Running` on the hardened node group.
+
+Pod Identity is **Not applicable**: the stateless app makes no AWS API calls.
 
 ### Exit decision
 
-**Pass** when required security controls behave as intended and rollback
-restores service readiness.
+**Pass**. Pod security settings, stateless recovery, and the intentional
+rollback exercise are verified. VPC CNI network policy enforcement is
+enabled, and live tests confirm same-namespace access succeeds while
+cross-namespace and external egress are denied. The sample has no AWS
+identity or Pod Identity configuration.
 
 ## Phase 7 - Observability, dashboard, and alerts
 

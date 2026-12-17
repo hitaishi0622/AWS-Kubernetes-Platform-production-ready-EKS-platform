@@ -16,7 +16,7 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 - The AWS Budget `eks-platform-lab-monthly-cost` is USD 40/month, with actual alerts at 50%, 80%, and 100%, plus a 100% forecast alert. The user confirmed completing the budget verification email on 2026-12-16; the API does not expose confirmation status. The budget does not cap or stop charges.
 - No Free Tier/credit record was returned by the account-plan API; cost estimates assume no credits. On 2026-12-16, AWS Price List values were EKS Standard USD 0.10/cluster-hour, Stockholm `t3.small` Linux USD 0.0216/hour, NAT Gateway USD 0.046/hour, in-use public IPv4 USD 0.005/hour, and gp3 USD 0.0836/GiB-month. A Python calculation estimates USD 0.70 for four hours and USD 127.67 for 730 hours with one cluster, one node, one NAT Gateway, one public IPv4, and a 20 GiB gp3 volume. NAT data processing/transfer, CodeBuild time, ECR, S3 state versions, and CloudWatch logs are excluded.
 - Live EKS state: `eks-platform-lab` is ACTIVE on Kubernetes `1.37`, with private endpoint access and public API CIDR `49.206.19.153/32`. The node group is ACTIVE with one Ready `t3.small` node and `1/1/2` min/desired/max. CoreDNS, VPC CNI, and kube-proxy are ACTIVE.
-- The EKS public API remains restricted to `49.206.19.153/32`; private access is enabled. The live node root volume is 20 GiB gp3 and reports `Encrypted=false`; treat this as a lab limitation, not a production-ready setting.
+- The EKS public API remains restricted to `49.206.19.153/32`; private access is enabled. The live replacement node root volume is 20 GiB gp3 and is encrypted.
 - The CodeBuild deployment runner uses the AVAILABLE `new-connection-git` connection ending in `256386ef-7853-4b33-8d62-584e58f11ca0`; its workflow-job webhook is ACTIVE. Another AVAILABLE connection ending in `1748d953-9156-41fd-bf89-14cf4c150a43` is not selected by the runner.
 - The deploy IAM role has ECR `DescribeImages` scoped to `eks-platform-sample` and namespace-scoped EKS edit access. Publisher/deploy/infrastructure roles now use exact ID-qualified OIDC subjects. The infrastructure role still has no attached permissions. The Autopilot baseline included wildcard resources and destructive IAM actions; it was not attached.
 - Phase 3 infrastructure automation is complete. PR #6 and PR #7 added and
@@ -28,6 +28,13 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
   `1/1 Running`. Root volume `vol-0344102e0a99494a2` is encrypted. The
   temporary inline policy was deleted and `infrastructure_managed_policy_arns`
   remains empty. The cluster and worker continue to incur charges.
+- Phase 6 workload hardening is implemented and live. VPC CNI network
+  policy enforcement is enabled and the `aws-eks-nodeagent` runs with
+  `--enable-network-policy=true`. The namespace uses restricted Pod Security
+  Admission, the chart uses default-deny ingress/egress policies, same-namespace
+  service traffic succeeds, cross-namespace traffic is denied, external egress
+  is denied, and the sample pod remains `1/1 Running` without AWS permissions.
+  Pod Identity is not applicable because the app makes no AWS API calls.
 
 ## Local tools confirmed by the user
 
@@ -71,7 +78,7 @@ Start an AWS Kubernetes platform project from a clean implementation baseline, u
 - Review a narrowly scoped infrastructure-role policy; do not attach the
   generated Autopilot baseline.
 - Observability stack and backup target.
-- Complete Phase 6-8 exercises and destroy the ephemeral lab when finished.
+- Phase 6 is implemented. Complete Phase 7-8 exercises and destroy the ephemeral lab when finished.
 
 ## Context maintenance
 
