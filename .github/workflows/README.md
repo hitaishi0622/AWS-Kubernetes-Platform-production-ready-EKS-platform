@@ -34,7 +34,6 @@ required pull-request checks pass. Restrict both environments to `main` and
 decide whether environment approvals are required.
 The user chose zero required PR approvals and no
 external reviewer; this is a deviation from the original review policy.
-Terraform apply/destroy remains outside these workflows.
 
 Current status: the workflows are merged to protected `main`. PR #2 merged the
 OIDC subject correction after all four required checks passed. The publisher
@@ -50,3 +49,28 @@ Both environments allow only `main` and have no required reviewers, per user
 choice. The `main` branch requires PRs with zero approvals, no bypass, and the
 four PR workflow checks. The publisher's push trigger is limited to app and
 container-build inputs; manual dispatch remains available.
+
+`terraform-lab.yml` is manual-only, restricted to protected `main`, and uses
+the `eks-infra` environment plus the infrastructure role's GitHub OIDC trust.
+It initializes the remote S3 state, creates a fresh plan on the runner, and
+applies only when the plan contains exactly the encrypted launch-template
+creation and managed node-group replacement. It does not upload the plan or
+JSON output. It then verifies the replacement node group and encrypted EBS
+volumes, and removes temporary plan files. Any other Terraform change stops
+the job before apply.
+
+Set these variables on the `eks-infra` environment before dispatching:
+
+- `EKS_ENDPOINT_PUBLIC_ACCESS_CIDRS`: JSON array containing the currently
+  approved operator IPv4 CIDR(s), for example `["49.206.19.153/32"]`.
+- `TF_VAR_ENABLE_DEPLOY_RUNNER`: `true` to preserve the current CodeBuild
+  runner, or `false` only if intentionally changing it.
+- `TF_VAR_ENABLE_DEPLOY_RUNNER_WEBHOOK`: preserve the current configured
+  webhook value.
+- `TF_VAR_DEPLOY_RUNNER_CONNECTION_ARN`: the authorized GitHub connection ARN
+  currently used by the CodeBuild runner.
+
+The infrastructure role must have the temporary, plan-specific permissions
+required to read the Terraform state and apply only the guarded changes. Remove
+those permissions after the workflow succeeds; do not put their ARN in
+Terraform's `infrastructure_managed_policy_arns` variable.

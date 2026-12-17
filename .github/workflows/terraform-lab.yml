@@ -1,0 +1,157 @@
+name: Terraform lab apply
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: terraform-eks-platform-lab
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-north-1
+  AWS_ACCOUNT_ID: "237468938923"
+  EKS_CLUSTER_NAME: eks-platform-lab
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_VAR_region: eu-north-1
+  TF_VAR_endpoint_public_access_cidrs: ${{ vars.EKS_ENDPOINT_PUBLIC_ACCESS_CIDRS }}
+  TF_VAR_enable_deploy_runner: ${{ vars.TF_VAR_ENABLE_DEPLOY_RUNNER }}
+  TF_VAR_enable_deploy_runner_webhook: ${{ vars.TF_VAR_ENABLE_DEPLOY_RUNNER_WEBHOOK }}
+  TF_VAR_deploy_runner_connection_arn: ${{ vars.TF_VAR_DEPLOY_RUNNER_CONNECTION_ARN }}
+
+jobs:
+  apply:
+    name: Guarded lab infrastructure apply
+    if: github.ref == 'refs/heads/main' && github.repository == 'hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform'
+    runs-on: ubuntu-latest
+    environment: eks-infra
+    steps:
+      - name: Check out protected main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validate repository, ref, and required configuration
+        shell: bash
+        run: |
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REPOSITORY" = "hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform"
+          test -n "$TF_VAR_endpoint_public_access_cidrs"
+          test -n "$TF_VAR_enable_deploy_runner"
+          test -n "$TF_VAR_enable_deploy_runner_webhook"
+          test -n "$TF_VAR_deploy_runner_connection_arn"
+          python - <<'PY'
+          import ipaddress, json, os
+          cidrs = json.loads(os.environ["TF_VAR_endpoint_public_access_cidrs"])
+          if not isinstance(cidrs, list) or not cidrs:
+              raise SystemExit("EKS endpoint CIDRs must be a nonempty JSON list")
+          for value in cidrs:
+              network = ipaddress.ip_network(value, strict=False)
+              if network.version != 4 or network.prefixlen == 0:
+                  raise SystemExit("Only explicit IPv4 CIDRs narrower than 0.0.0.0/0 are allowed")
+          for key in ("TF_VAR_enable_deploy_runner", "TF_VAR_enable_deploy_runner_webhook"):
+              if os.environ[key].lower() not in ("true", "false"):
+                  raise SystemExit(f"{key} must be true or false")
+          PY
+
+      - name: Configure AWS infrastructure credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::237468938923:role/eks-platform-lab-infrastructure
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-terraform-${{ github.run_id }}
+
+      - name: Verify AWS identity
+        shell: bash
+        run: |
+          identity=$(aws sts get-caller-identity --output json)
+          account=$(python -c 'import json,sys; print(json.load(sys.stdin)["Account"])' <<< "$identity")
+          arn=$(python -c 'import json,sys; print(json.load(sys.stdin)["Arn"])' <<< "$identity")
+          test "$account" = "$AWS_ACCOUNT_ID"
+          [[ "$arn" == arn:aws:sts::${AWS_ACCOUNT_ID}:assumed-role/eks-platform-lab-infrastructure/* ]]
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Initialize remote state
+        working-directory: infra/envs/lab
+        run: |
+          terraform init -input=false -reconfigure \
+            -backend-config="bucket=eks-platform-state-237468938923" \
+            -backend-config="key=aws-kubernetes-platform/lab/terraform.tfstate" \
+            -backend-config="region=${AWS_REGION}" \
+            -backend-config="encrypt=true" \
+            -backend-config="use_lockfile=true"
+
+      - name: Create fresh plan
+        working-directory: infra/envs/lab
+        run: terraform plan -input=false -lock-timeout=5m -out="$RUNNER_TEMP/phase3.tfplan"
+
+      - name: Allow only the intended node-group replacement
+        working-directory: infra/envs/lab
+        shell: bash
+        run: |
+          terraform show -json "$RUNNER_TEMP/phase3.tfplan" > "$RUNNER_TEMP/phase3-plan.json"
+          python - <<'PY'
+          import json, os
+          path = os.path.join(os.environ["RUNNER_TEMP"], "phase3-plan.json")
+          with open(path, encoding="utf-8") as stream:
+              plan = json.load(stream)
+          if plan.get("errored"):
+              raise SystemExit("Terraform reported an errored plan")
+          actual = {}
+          for change in plan.get("resource_changes", []):
+              actions = change.get("change", {}).get("actions", [])
+              if actions != ["no-op"]:
+                  actual[change["address"]] = actions
+          expected = {
+              "module.eks.aws_launch_template.encrypted_nodes": ["create"],
+              "module.eks.aws_eks_node_group.this": ["create", "delete"],
+          }
+          if actual != expected:
+              raise SystemExit("Plan differs from the authorized Phase 3 node-group replacement; apply was stopped. Changed addresses/actions: " + json.dumps(actual, sort_keys=True))
+          print("Plan contains only the encrypted launch template creation and managed node-group replacement.")
+          PY
+
+      - name: Apply the guarded plan
+        working-directory: infra/envs/lab
+        run: terraform apply -input=false -lock-timeout=5m -auto-approve "$RUNNER_TEMP/phase3.tfplan"
+
+      - name: Verify encrypted worker root volume
+        shell: bash
+        run: |
+          aws eks wait nodegroup-active \
+            --cluster-name "$EKS_CLUSTER_NAME" \
+            --nodegroup-name eks-platform-lab-nodes-encrypted \
+            --region "$AWS_REGION"
+          instance_ids=$(aws eks describe-nodegroup \
+            --cluster-name "$EKS_CLUSTER_NAME" \
+            --nodegroup-name eks-platform-lab-nodes-encrypted \
+            --region "$AWS_REGION" \
+            --query 'nodegroup.resources.autoScalingGroups[0].name' --output text | \
+            xargs -I{} aws autoscaling describe-auto-scaling-groups \
+              --auto-scaling-group-names {} --region "$AWS_REGION" \
+              --query 'AutoScalingGroups[0].Instances[].InstanceId' --output text)
+          test -n "$instance_ids"
+          volume_ids=$(aws ec2 describe-instances --instance-ids $instance_ids \
+            --region "$AWS_REGION" \
+            --query 'Reservations[].Instances[].BlockDeviceMappings[].Ebs.VolumeId' --output text)
+          test -n "$volume_ids"
+          aws ec2 describe-volumes --volume-ids $volume_ids --region "$AWS_REGION" \
+            --query 'Volumes[].{id:VolumeId,encrypted:Encrypted,state:State}' --output table
+          for volume in $volume_ids; do
+            encrypted=$(aws ec2 describe-volumes --volume-ids "$volume" --region "$AWS_REGION" --query 'Volumes[0].Encrypted' --output text)
+            test "$encrypted" = "True"
+          done
+
+      - name: Remove local plan files
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/phase3.tfplan" "$RUNNER_TEMP/phase3-plan.json"

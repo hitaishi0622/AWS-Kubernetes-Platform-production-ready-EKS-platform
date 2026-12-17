@@ -103,15 +103,47 @@ resource "aws_iam_instance_profile" "nodes" {
   tags = local.common_tags
 }
 
+resource "aws_launch_template" "encrypted_nodes" {
+  name_prefix = "${var.name}-nodes-encrypted-"
+
+  block_device_mappings {
+    device_name = "/dev/xvda"
+
+    ebs {
+      delete_on_termination = true
+      encrypted             = true
+      volume_size           = 20
+      volume_type           = "gp3"
+    }
+  }
+
+  tag_specifications {
+    resource_type = "instance"
+    tags          = local.common_tags
+  }
+
+  tag_specifications {
+    resource_type = "volume"
+    tags          = local.common_tags
+  }
+
+  tags = local.common_tags
+}
+
 resource "aws_eks_node_group" "this" {
   cluster_name    = aws_eks_cluster.this.name
-  node_group_name = "${var.name}-nodes"
+  node_group_name = "${var.name}-nodes-encrypted"
   node_role_arn   = aws_iam_role.nodes.arn
   subnet_ids      = var.private_subnet_ids
 
   ami_type       = "AL2023_x86_64_STANDARD"
   capacity_type  = "ON_DEMAND"
   instance_types = [var.node_instance_type]
+
+  launch_template {
+    id      = aws_launch_template.encrypted_nodes.id
+    version = aws_launch_template.encrypted_nodes.latest_version
+  }
 
   scaling_config {
     min_size     = var.node_min_size
@@ -121,6 +153,10 @@ resource "aws_eks_node_group" "this" {
 
   update_config {
     max_unavailable = 1
+  }
+
+  lifecycle {
+    create_before_destroy = true
   }
 
   tags = local.common_tags

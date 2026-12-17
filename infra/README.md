@@ -88,9 +88,27 @@ Before any follow-on apply:
 5. Review creates/replacements/deletes, public exposure, role trust subjects,
    and EKS/add-on versions.
 6. Estimate EKS, EC2, EBS, NAT, public IPv4, ECR, and state charges.
-7. Apply only from protected `main` using the approved infrastructure identity
-   and an explicit change approval. `main` requires PRs and the four PR checks;
-   keep the infrastructure workflow disabled.
+7. Merge the implementation to protected `main` after the required PR checks.
+   Dispatch `.github/workflows/terraform-lab.yml` from `main`; it creates a
+   fresh plan and automatically applies only if the plan exactly matches the
+   intended encrypted-node-group replacement. Unexpected plan changes stop
+   before apply. No saved local plan is uploaded or reused.
+
+The managed node group uses a custom launch template to encrypt its 20 GiB
+gp3 root volume with the regional AWS-managed EBS key. The current node group
+was created without a custom launch template, so Terraform replaces it with a
+new, differently named node group. `create_before_destroy` keeps the old group
+until the replacement is active; expect temporary overlap of two nodes and
+workload rescheduling. Review this replacement and its temporary cost before
+applying.
+
+An alternative is enabling EBS encryption by default in `eu-north-1`. That
+regional setting applies to all newly created EBS volumes and snapshot copies,
+not existing volumes. It would not replace the managed node group, but the
+existing worker instance still must be rotated to get an encrypted root
+volume. Both approaches retain standard EC2 and gp3 storage charges; the
+scoped launch-template approach was chosen to avoid changing the encryption
+default for unrelated resources in the Region.
 
 GitHub OIDC role trust uses the immutable owner and repository IDs in the
 environment-qualified `sub` claim. The failed image-publish run presented
@@ -118,8 +136,9 @@ The lab was provisioned in account `237468938923`, region `eu-north-1`, on
 - Terraform state: `eks-platform-state-237468938923`
 
 The kubeconfig is stored locally as `eks-platform-lab.kubeconfig` and ignored
-by Git. Keep the cluster running only for planned exercises and destroy it
-before the approved runtime is exceeded.
+by Git. There is no four-hour runtime gate for this personal learning project.
+The cluster, worker, and NAT gateway continue to incur charges while running;
+destroy the lab when it is no longer needed.
 
 ## GitHub deployment runner
 
