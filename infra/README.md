@@ -142,12 +142,12 @@ destroy the lab when it is no longer needed.
 
 The guarded Terraform workflow is merged through PR #6 and PR #7. A protected
 run reached an exact `1 to add, 0 to change, 1 to destroy` continuation plan
-and created launch template `lt-0b976e7eaddfff87b`, but it did not complete
-the replacement node group. The temporary managed policy was detached and
-deleted after AWS rejected a larger policy version because managed policies
-are limited to 6144 characters. The old node group remains active and the
-sample pod remains `1/1 Running`; do not claim the encrypted replacement is
-complete.
+and created launch template `lt-0b976e7eaddfff87b`. The temporary inline
+policy exceeded neither IAM inline nor role limits and completed the replacement.
+Node group `eks-platform-lab-nodes-encrypted` is ACTIVE and Ready. The old
+node group is gone. Instance `i-071a74fcb07956a02` has encrypted root volume
+`vol-0344102e0a99494a2`. The temporary inline policy was deleted and
+`infrastructure_managed_policy_arns` remains empty.
 
 ## GitHub deployment runner
 
