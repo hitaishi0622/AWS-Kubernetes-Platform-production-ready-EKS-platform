@@ -11,3 +11,5 @@ Project planning documents currently remain at the repository root:
 
 Operational runbooks will be added here as later implementation phases
 produce and test them.
+
+- [Phase 7 observability](./phase7-observability.md)

@@ -1,0 +1,77 @@
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    retentionSize: 1GB
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+    storageSpec: {}
+
+alertmanager:
+  alertmanagerSpec:
+    retention: 6h
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi
+    storageSpec: {}
+  config:
+    route:
+      receiver: phase7-webhook
+      group_by: ["alertname", "namespace"]
+      group_wait: 30s
+      group_interval: 1m
+      repeat_interval: 1h
+    receivers:
+      - name: phase7-webhook
+        webhook_configs:
+          - url: http://phase7-alert-webhook.phase7-observability.svc.cluster.local:8080/alerts
+            send_resolved: true
+
+grafana:
+  enabled: true
+  admin:
+    existingSecret: phase7-grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  persistence:
+    enabled: false
+  sidecar:
+    dashboards:
+      enabled: true
+      searchNamespace: ALL
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
