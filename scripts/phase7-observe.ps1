@@ -3,6 +3,7 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $kubeconfig = Join-Path $repoRoot "eks-platform-lab.kubeconfig"
 $namespace = "phase7-observability"
+$env:KUBECONFIG = $kubeconfig
 
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts 2>$null
 helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/ 2>$null

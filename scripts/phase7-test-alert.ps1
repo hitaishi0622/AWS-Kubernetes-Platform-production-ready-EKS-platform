@@ -2,6 +2,7 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $kubeconfig = Join-Path $repoRoot "eks-platform-lab.kubeconfig"
+$env:KUBECONFIG = $kubeconfig
 $namespace = "eks-platform-demo"
 
 Write-Output "Scaling the sample to zero for the availability alert test..."
