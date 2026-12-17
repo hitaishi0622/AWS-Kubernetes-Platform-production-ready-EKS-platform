@@ -64,6 +64,16 @@ jobs:
       - name: Render lab manifests
         run: helm template phase2 chart --namespace eks-platform-demo --values chart/values.yaml > rendered-manifests.yaml
 
+      - name: Verify Phase 6 hardening manifests
+        run: |
+          grep -q 'phase2-eks-platform-sample-deny-all' rendered-manifests.yaml
+          grep -q 'phase2-eks-platform-sample-allow-same-namespace' rendered-manifests.yaml
+          grep -q 'phase2-eks-platform-sample-allow-dns' rendered-manifests.yaml
+          grep -q 'pod-security.kubernetes.io/enforce: restricted' rendered-manifests.yaml
+          grep -q 'automountServiceAccountToken: false' rendered-manifests.yaml
+          grep -q 'allowPrivilegeEscalation: false' rendered-manifests.yaml
+          grep -q 'readOnlyRootFilesystem: true' rendered-manifests.yaml
+
       - name: Upload rendered manifests
         uses: actions/upload-artifact@v4
         with:

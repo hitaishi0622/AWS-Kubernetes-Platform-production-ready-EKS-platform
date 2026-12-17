@@ -20,6 +20,11 @@ The pod runs as UID/GID `10001`, drops all Linux capabilities, uses
 `RuntimeDefault` seccomp, allows no privilege escalation, and uses a read-only
 root filesystem.
 
+The chart enables default-deny ingress and egress network policies. The sample
+service permits ingress from pods in the same namespace on TCP port `8080` and
+allows DNS traffic to `kube-system`. No outbound AWS or internet access is
+required by the stateless application.
+
 ## Validate locally
 
 Requires Helm.

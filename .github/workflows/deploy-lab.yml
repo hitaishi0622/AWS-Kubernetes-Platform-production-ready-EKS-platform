@@ -106,6 +106,14 @@ jobs:
           IMAGE_TAG: ${{ inputs.image_tag }}
         run: |
           kubectl get namespace "${EKS_NAMESPACE}"
+          kubectl label namespace "${EKS_NAMESPACE}" \
+            pod-security.kubernetes.io/enforce=restricted \
+            pod-security.kubernetes.io/enforce-version=latest \
+            pod-security.kubernetes.io/audit=restricted \
+            pod-security.kubernetes.io/audit-version=latest \
+            pod-security.kubernetes.io/warn=restricted \
+            pod-security.kubernetes.io/warn-version=latest \
+            --overwrite
           helm upgrade --install phase2 chart \
             --namespace "${EKS_NAMESPACE}" \
             --wait \
@@ -131,5 +139,60 @@ jobs:
             --namespace "${EKS_NAMESPACE}" \
             --selector app.kubernetes.io/instance=phase2 \
             --output wide
+          kubectl get networkpolicy \
+            --namespace "${EKS_NAMESPACE}"
+          kubectl get namespace "${EKS_NAMESPACE}" \
+            --output jsonpath='{.metadata.labels.pod-security\.kubernetes\.io/enforce}'
+          test "$(kubectl get namespace "${EKS_NAMESPACE}" --output jsonpath='{.metadata.labels.pod-security\.kubernetes\.io/enforce}')" = "restricted"
+          pod_name=$(kubectl get pods \
+            --namespace "${EKS_NAMESPACE}" \
+            --selector app.kubernetes.io/instance=phase2 \
+            --output jsonpath='{.items[0].metadata.name}')
+          test "$(kubectl get pod "${pod_name}" --namespace "${EKS_NAMESPACE}" --output jsonpath='{.spec.serviceAccountName}')" = "sample-service"
+          test "$(kubectl get pod "${pod_name}" --namespace "${EKS_NAMESPACE}" --output jsonpath='{.spec.automountServiceAccountToken}')" = "false"
+          test "$(kubectl get pod "${pod_name}" --namespace "${EKS_NAMESPACE}" --output jsonpath='{.spec.securityContext.runAsNonRoot}')" = "true"
+          test "$(kubectl get pod "${pod_name}" --namespace "${EKS_NAMESPACE}" --output jsonpath='{.spec.containers[0].securityContext.allowPrivilegeEscalation}')" = "false"
+
+          cat <<EOF | kubectl apply --namespace "${EKS_NAMESPACE}" -f -
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: phase6-network-test
+          spec:
+            restartPolicy: Never
+            serviceAccountName: sample-service
+            automountServiceAccountToken: false
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 10001
+              runAsGroup: 10001
+              seccompProfile:
+                type: RuntimeDefault
+            containers:
+              - name: test
+                image: ${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}
+                command:
+                  - python
+                  - -c
+                  - "import time; time.sleep(300)"
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop:
+                      - ALL
+          EOF
+          kubectl wait pod/phase6-network-test \
+            --namespace "${EKS_NAMESPACE}" \
+            --for=condition=Ready \
+            --timeout=5m
+          kubectl exec pod/phase6-network-test \
+            --namespace "${EKS_NAMESPACE}" \
+            -- python -c "import urllib.request; print(urllib.request.urlopen('http://phase2-eks-platform-sample:8080/healthz', timeout=5).read().decode())" |
+            grep -Fx 'ok'
+          kubectl delete pod/phase6-network-test \
+            --namespace "${EKS_NAMESPACE}" \
+            --wait=true \
+            --timeout=2m
           echo "Chart: phase2"
           echo "Image: ${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
