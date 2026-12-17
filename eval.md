@@ -181,19 +181,16 @@ policy was attached only for the runs and was then detached and deleted.
 
 ### Exit decision
 
-**Blocked** for the encrypted node-group replacement. PR #6 published the
+**Pass** for the encrypted node-group replacement. PR #6 published the
 guarded Terraform workflow and PR #7 fixed continuation after a partial
-apply. Protected `main` runs #1-9 showed the exact plan guard can identify
-the intended replacement, but the temporary managed policy exceeded the
-6144-character AWS policy limit while supplying the Terraform refresh reads.
-The partial run created launch template
-`lt-0b976e7eaddfff87b`; it did not create
-`eks-platform-lab-nodes-encrypted`. The old
-`eks-platform-lab-nodes` node group remains ACTIVE. The temporary policy was
-detached and deleted; `infrastructure_managed_policy_arns` remains empty.
-The sample pod remains `1/1 Running`. The old worker and cluster continue to
-incur charges. Do not claim Phase 3 complete until a replacement node group
-with an encrypted root volume is verified and the old node group is gone.
+apply. An inline temporary policy resolved the AWS managed-policy 6144-character
+limit. Protected `main` run #15 created and Terraform replaced
+`eks-platform-lab-nodes` with `eks-platform-lab-nodes-encrypted`, and the old
+node group was deleted. The replacement node is Ready and the sample pod is
+`1/1 Running`. Instance `i-071a74fcb07956a02` uses root volume
+`vol-0344102e0a99494a2`, and the volume is encrypted. The temporary inline
+policy was deleted; `infrastructure_managed_policy_arns` remains empty. The
+cluster, worker, and NAT gateway continue to incur charges while running.
 
 ## Phase 4 - Provisioning and cluster access
 

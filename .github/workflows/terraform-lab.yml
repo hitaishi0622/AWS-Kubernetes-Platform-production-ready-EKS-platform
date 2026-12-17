@@ -118,7 +118,8 @@ jobs:
           continuation_after_partial_apply = {
               "module.eks.aws_eks_node_group.this": ["create", "delete"],
           }
-          if actual not in (full_replacement, continuation_after_partial_apply):
+          no_remaining_changes = {}
+          if actual not in (full_replacement, continuation_after_partial_apply, no_remaining_changes):
               raise SystemExit("Plan differs from the authorized Phase 3 node-group replacement; apply was stopped. Changed addresses/actions: " + json.dumps(actual, sort_keys=True))
           print("Plan contains only the encrypted launch template creation and managed node-group replacement.")
           PY
@@ -134,14 +135,11 @@ jobs:
             --cluster-name "$EKS_CLUSTER_NAME" \
             --nodegroup-name eks-platform-lab-nodes-encrypted \
             --region "$AWS_REGION"
-          instance_ids=$(aws eks describe-nodegroup \
-            --cluster-name "$EKS_CLUSTER_NAME" \
-            --nodegroup-name eks-platform-lab-nodes-encrypted \
+          instance_ids=$(aws ec2 describe-instances \
+            --filters "Name=tag:eks:nodegroup-name,Values=eks-platform-lab-nodes-encrypted" \
+              "Name=instance-state-name,Values=running" \
             --region "$AWS_REGION" \
-            --query 'nodegroup.resources.autoScalingGroups[0].name' --output text | \
-            xargs -I{} aws autoscaling describe-auto-scaling-groups \
-              --auto-scaling-group-names {} --region "$AWS_REGION" \
-              --query 'AutoScalingGroups[0].Instances[].InstanceId' --output text)
+            --query 'Reservations[].Instances[].InstanceId' --output text)
           test -n "$instance_ids"
           volume_ids=$(aws ec2 describe-instances --instance-ids $instance_ids \
             --region "$AWS_REGION" \
