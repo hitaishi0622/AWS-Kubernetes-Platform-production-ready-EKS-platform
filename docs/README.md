@@ -14,3 +14,4 @@ produce and test them.
 
 - [Phase 7 observability](./phase7-observability.md)
 - [Project implementation history](./project-implementation-history.md)
+- [Project functionality demo guide](./project-functionality-demo-guide.md)
