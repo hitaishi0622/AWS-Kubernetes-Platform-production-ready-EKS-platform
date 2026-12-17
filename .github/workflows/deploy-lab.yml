@@ -144,6 +144,15 @@ jobs:
           test "$(kubectl get pod "${pod_name}" --namespace "${EKS_NAMESPACE}" --output jsonpath='{.spec.automountServiceAccountToken}')" = "false"
           test "$(kubectl get pod "${pod_name}" --namespace "${EKS_NAMESPACE}" --output jsonpath='{.spec.securityContext.runAsNonRoot}')" = "true"
           test "$(kubectl get pod "${pod_name}" --namespace "${EKS_NAMESPACE}" --output jsonpath='{.spec.containers[0].securityContext.allowPrivilegeEscalation}')" = "false"
+          external_result=$(kubectl exec "${pod_name}" \
+            --namespace "${EKS_NAMESPACE}" \
+            -- python -c "import socket; s=socket.socket(); s.settimeout(3); print(s.connect_ex(('1.1.1.1',443)))")
+          test "${external_result}" -ne 0
+
+          service_ip=$(kubectl get service phase2-eks-platform-sample \
+            --namespace "${EKS_NAMESPACE}" \
+            --output jsonpath='{.spec.clusterIP}')
+          test -n "${service_ip}"
 
           cat <<EOF | kubectl apply --namespace "${EKS_NAMESPACE}" -f -
           apiVersion: v1
@@ -180,8 +189,8 @@ jobs:
             --timeout=5m
           kubectl exec pod/phase6-network-test \
             --namespace "${EKS_NAMESPACE}" \
-            -- python -c "import urllib.request; print(urllib.request.urlopen('http://phase2-eks-platform-sample:8080/healthz', timeout=5).read().decode())" |
-            grep -Fx 'ok'
+            -- python -c "import urllib.request; print(urllib.request.urlopen('http://${service_ip}:8080/healthz', timeout=5).read().decode())" |
+            grep -F '"status":"ok"'
           kubectl delete pod/phase6-network-test \
             --namespace "${EKS_NAMESPACE}" \
             --wait=true \
