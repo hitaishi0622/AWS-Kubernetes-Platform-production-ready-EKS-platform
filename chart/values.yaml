@@ -64,6 +64,9 @@ containerSecurityContext:
     drop:
       - ALL
 
+networkPolicy:
+  enabled: true
+
 nodeSelector: {}
 tolerations: []
 affinity: {}
