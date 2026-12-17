@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: phase7-sample-dashboard
+  namespace: phase7-observability
+  labels:
+    grafana_dashboard: "1"
+data:
+  phase7-sample.json: |
+    {
+      "title": "Phase 7 - EKS Sample",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "30s",
+      "panels": [
+        {
+          "type": "stat",
+          "title": "Sample ready pods",
+          "gridPos": {"x": 0, "y": 0, "w": 8, "h": 5},
+          "targets": [
+            {"expr": "sum(kube_pod_status_ready{namespace=\"eks-platform-demo\",pod=~\"phase2-eks-platform-sample.*\",condition=\"true\"})"}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Container CPU cores",
+          "gridPos": {"x": 8, "y": 0, "w": 16, "h": 8},
+          "targets": [
+            {"expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"eks-platform-demo\",pod=~\"phase2-eks-platform-sample.*\",container!=\"\",container!=\"POD\"}[5m]))"}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Container working-set memory",
+          "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+          "targets": [
+            {"expr": "sum(container_memory_working_set_bytes{namespace=\"eks-platform-demo\",pod=~\"phase2-eks-platform-sample.*\",container!=\"\",container!=\"POD\"})"}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Container restarts",
+          "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+          "targets": [
+            {"expr": "sum(kube_pod_container_status_restarts_total{namespace=\"eks-platform-demo\",pod=~\"phase2-eks-platform-sample.*\"})"}
+          ]
+        }
+      ]
+    }

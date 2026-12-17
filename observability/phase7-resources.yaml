@@ -1,0 +1,101 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: phase7-observability
+  labels:
+    app.kubernetes.io/part-of: aws-kubernetes-platform
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: phase7-alert-webhook
+  namespace: phase7-observability
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: phase7-alert-webhook
+  template:
+    metadata:
+      labels:
+        app: phase7-alert-webhook
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: webhook
+          image: python:3.12-slim
+          command:
+            - python
+            - -c
+            - |
+              import json
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+              class H(BaseHTTPRequestHandler):
+                  def do_POST(self):
+                      length = int(self.headers.get("Content-Length", "0"))
+                      body = self.rfile.read(length)
+                      with open("/tmp/alerts.log", "ab") as stream:
+                          stream.write(body + b"\n")
+                      self.send_response(200)
+                      self.end_headers()
+                  def log_message(self, *args):
+                      pass
+              HTTPServer(("0.0.0.0", 8080), H).serve_forever()
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: webhook-tmp
+              mountPath: /tmp
+      volumes:
+        - name: webhook-tmp
+          emptyDir:
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: phase7-alert-webhook
+  namespace: phase7-observability
+spec:
+  selector:
+    app: phase7-alert-webhook
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: phase7-sample-availability
+  namespace: phase7-observability
+spec:
+  groups:
+    - name: phase7.sample
+      rules:
+        - alert: Phase7SampleUnavailable
+          expr: sum(kube_pod_status_ready{namespace="eks-platform-demo",pod=~"phase2-eks-platform-sample.*",condition="true"}) == 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "The Phase 2 sample pod is unavailable"
+            runbook_url: "https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/blob/main/docs/phase7-observability.md"
