@@ -15,7 +15,7 @@ $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
 $bytes = New-Object byte[] 24
 $rng.GetBytes($bytes)
 $rng.Dispose()
-$password = [Convert]::ToHexString($bytes).ToLower()
+$password = -join ($bytes | ForEach-Object { $_.ToString("x2") })
 kubectl --kubeconfig $kubeconfig -n $namespace create secret generic phase7-grafana-admin `
   --from-literal=admin-user=admin `
   --from-literal=admin-password=$password `
