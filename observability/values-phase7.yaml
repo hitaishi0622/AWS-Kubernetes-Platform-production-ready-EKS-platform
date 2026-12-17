@@ -1,30 +1,7 @@
-prometheus:
-  prometheusSpec:
-    retention: 6h
-    retentionSize: 1GB
-    serviceMonitorSelectorNilUsesHelmValues: false
-    podMonitorSelectorNilUsesHelmValues: false
-    ruleSelectorNilUsesHelmValues: false
-    resources:
-      requests:
-        cpu: 100m
-        memory: 256Mi
-      limits:
-        cpu: 500m
-        memory: 1Gi
-    storageSpec: {}
-
 alertmanager:
-  alertmanagerSpec:
-    retention: 6h
-    resources:
-      requests:
-        cpu: 25m
-        memory: 64Mi
-      limits:
-        cpu: 100m
-        memory: 128Mi
-    storageSpec: {}
+  enabled: true
+  persistence:
+    enabled: false
   config:
     route:
       receiver: phase7-webhook
@@ -37,37 +14,33 @@ alertmanager:
         webhook_configs:
           - url: http://phase7-alert-webhook.phase7-observability.svc.cluster.local:8080/alerts
             send_resolved: true
-
-grafana:
-  enabled: true
-  admin:
-    existingSecret: phase7-grafana-admin
-    userKey: admin-user
-    passwordKey: admin-password
-  persistence:
-    enabled: false
-  sidecar:
-    dashboards:
-      enabled: true
-      searchNamespace: ALL
   resources:
     requests:
-      cpu: 50m
-      memory: 128Mi
-    limits:
-      cpu: 250m
-      memory: 256Mi
-
-prometheus-node-exporter:
-  resources:
-    requests:
-      cpu: 10m
+      cpu: 25m
       memory: 32Mi
     limits:
       cpu: 100m
-      memory: 64Mi
+      memory: 128Mi
+
+server:
+  retention: "6h"
+  persistentVolume:
+    enabled: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+  extraConfigmapMounts:
+    - name: phase7-alert-rules
+      mountPath: /etc/prometheus/rules/phase7
+      configMap: phase7-alert-rules
+      readOnly: true
 
 kube-state-metrics:
+  enabled: true
   resources:
     requests:
       cpu: 25m
@@ -75,3 +48,6 @@ kube-state-metrics:
     limits:
       cpu: 100m
       memory: 128Mi
+
+prometheus-node-exporter:
+  enabled: false

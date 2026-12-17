@@ -23,8 +23,8 @@ Run from the repository root:
 .\scripts\phase7-observe.ps1
 ```
 
-The script installs Metrics Server, kube-prometheus-stack, kube-state-metrics,
-node exporters, Grafana, Prometheus, Alertmanager, and a temporary webhook
+The script installs Metrics Server, Prometheus, Alertmanager, kube-state-metrics,
+Grafana, and a temporary webhook
 receiver. The script outputs Grafana's local port-forward command and a
 randomly generated Grafana password.
 
@@ -40,7 +40,7 @@ Open `http://localhost:3000`, sign in as `admin`, and open the
 Open Prometheus locally:
 
 ```powershell
-kubectl --kubeconfig .\eks-platform-lab.kubeconfig -n phase7-observability port-forward svc/phase7-kube-prometheus-prometheus 9090:9090
+kubectl --kubeconfig .\eks-platform-lab.kubeconfig -n phase7-observability port-forward svc/phase7-prometheus-server 9090:80
 ```
 
 ## Controlled alert test
