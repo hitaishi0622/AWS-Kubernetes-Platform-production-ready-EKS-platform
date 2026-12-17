@@ -82,20 +82,21 @@ spec:
       port: 8080
       targetPort: 8080
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: PrometheusRule
+apiVersion: v1
+kind: ConfigMap
 metadata:
-  name: phase7-sample-availability
+  name: phase7-alert-rules
   namespace: phase7-observability
-spec:
-  groups:
-    - name: phase7.sample
-      rules:
-        - alert: Phase7SampleUnavailable
-          expr: sum(kube_pod_status_ready{namespace="eks-platform-demo",pod=~"phase2-eks-platform-sample.*",condition="true"}) == 0
-          for: 1m
-          labels:
-            severity: warning
-          annotations:
-            summary: "The Phase 2 sample pod is unavailable"
-            runbook_url: "https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/blob/main/docs/phase7-observability.md"
+data:
+  phase7-sample.yaml: |
+    groups:
+      - name: phase7.sample
+        rules:
+          - alert: Phase7SampleUnavailable
+            expr: sum(kube_pod_status_ready{namespace="eks-platform-demo",pod=~"phase2-eks-platform-sample.*",condition="true"}) == 0
+            for: 1m
+            labels:
+              severity: warning
+            annotations:
+              summary: "The Phase 2 sample pod is unavailable"
+              runbook_url: "https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/blob/main/docs/phase7-observability.md"
