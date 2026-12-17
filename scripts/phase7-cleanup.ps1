@@ -2,6 +2,7 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $kubeconfig = Join-Path $repoRoot "eks-platform-lab.kubeconfig"
+$env:KUBECONFIG = $kubeconfig
 
 helm uninstall phase7 --namespace phase7-observability --wait
 helm uninstall metrics-server --namespace kube-system --wait
