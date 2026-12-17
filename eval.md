@@ -166,14 +166,32 @@ Publisher and deploy trusts use exact ID-qualified GitHub subjects and
 environment conditions. The infrastructure role remains without attached
 permissions; the generated Autopilot baseline had wildcard-resource warnings
 and destructive IAM actions and was not attached. The current node's 20 GiB
-gp3 root volume reports `Encrypted=false`.
+gp3 root volume reports `Encrypted=false`. Terraform now defines an encrypted
+20 GiB gp3 root volume on a replacement managed node group; this is not live
+until the plan is applied and the replacement node is verified. The
+Autopilot candidate for that exact replacement plan also had three
+wildcard-resource warnings and did not cover the full infrastructure lifecycle,
+so it was not attached.
+
+On 2026-12-17 the user authorized completing Phase 3 without a manual plan or
+policy review and clarified that this personal project has no four-hour
+runtime limit. The protected Terraform workflow is being added locally with
+an exact-plan guard for the encrypted node-group replacement. Execution still
+requires publishing and merging the workflow through protected `main` and
+making the plan-specific permissions available to the OIDC infrastructure
+role. The local AWS session does not contain the `eks-project` profile, and
+GitHub CLI is not installed in this environment. No policy was created or
+attached and no apply was run in this session. The cluster and worker remain
+billable while running.
 
 ### Exit decision
 
-**Blocked** for automated infrastructure provisioning because the
-infrastructure role remains unpermissioned. Remote state, OIDC trust, plan
-review, GitHub protections, and restricted cluster access are verified. Do not
-attach the generated Autopilot baseline or enable Terraform automation.
+**In progress** for automated infrastructure provisioning. The four-hour
+runtime limit is removed. The infrastructure role remains unpermissioned, and
+the local workflow must still be published and the temporary scoped permissions
+made available before the protected apply can run. Remote state, OIDC trust,
+GitHub protections, and restricted cluster access are verified. Do not attach
+the generated Autopilot baseline.
 
 ## Phase 4 - Provisioning and cluster access
 
