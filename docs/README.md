@@ -13,3 +13,4 @@ Operational runbooks will be added here as later implementation phases
 produce and test them.
 
 - [Phase 7 observability](./phase7-observability.md)
+- [Project implementation history](./project-implementation-history.md)
