@@ -1,15 +1,29 @@
 # AWS Kubernetes Platform: Production-Ready EKS Platform
 
-This is a cost-conscious learning project for a secure, repeatable application
-deployment path on Amazon EKS. The first workload is a small stateless Python
-HTTP service. The Phase 0-5 happy path is deployed in a nonproduction lab; this
-is not a production-ready service.
+This project demonstrates a production-oriented, cost-conscious Amazon EKS
+platform for learning and portfolio use. It implements secure infrastructure,
+immutable application delivery, Kubernetes workload isolation, observability,
+rollback, and operational recovery practices that are directly transferable to
+larger production environments.
 
-The AWS environment is a nonproduction learning lab, not a production service.
-The EKS cluster and CodeBuild deployment runner are live. Helm release `phase2`
+The live lab intentionally minimizes cost while preserving production-minded
+controls. It uses:
+
+- Amazon EKS with private worker nodes and a bounded managed node group.
+- Terraform with encrypted, versioned remote state and locking.
+- GitHub Actions with short-lived GitHub OIDC credentials.
+- Separate infrastructure, image-publishing, and deployment roles.
+- Amazon ECR with immutable image tags.
+- Helm with liveness/readiness probes and restricted pod defaults.
+- VPC CNI network policy enforcement.
+- Metrics Server and an optional, temporary Prometheus/Grafana/Alertmanager
+  observability exercise.
+
+The AWS cluster and CodeBuild deployment runner are live. Helm release `phase2`
 is deployed in `eks-platform-demo`, with one ready pod using the immutable
 `7079cd252535f34c10ac17d6ab11bd7767835df0` image. The AWS Budget alert is not
-a spending cap; keep the lab ephemeral and destroy it after approved exercises.
+a spending cap; the lab remains ephemeral and is expected to be torn down after
+exercises when it is no longer needed.
 
 ## Phase 7 status
 
@@ -35,14 +49,15 @@ completed successfully on the VPC-connected runner. The rollout reported
 `1/1` available and the pod `1/1 Running`.
 
 The image-publish and namespace-scoped deploy roles use exact
-repository/environment OIDC subjects. The Terraform infrastructure role still
-has no attached permissions; the generated Autopilot baseline was not attached
-because it included wildcard-resource grants and destructive IAM actions. The
-live node root volume reports `Encrypted=false`. The user confirmed completing
-the budget verification email on 2026-12-16; the Budgets API does not expose
-confirmation status. A controlled rollback exercise restored a temporary test
-release after a failed image upgrade; the active `phase2` release remained
-unchanged. These are tracked lab limitations, not production-ready defaults.
+repository/environment OIDC subjects. The Terraform infrastructure role has no
+standing attached permissions outside approved temporary infrastructure
+exercises. The generated policy candidates from static analysis were rejected
+and not attached because they included broader permissions than required.
+The live node group uses an encrypted launch template and encrypted 20 GiB
+gp3 root volume. The user confirmed completing the budget verification email
+on 2026-12-16; the Budgets API does not expose confirmation status. A controlled
+rollback exercise restored a temporary test release after a failed image
+upgrade; the active `phase2` release remained unchanged.
 
 ## Run and test the service
 
@@ -64,6 +79,21 @@ port.
 | `/healthz` | `200` JSON | Liveness: the process is running and can answer HTTP requests |
 | `/readyz` | `200` JSON | Readiness: startup is complete and the stateless service can accept traffic |
 | Unknown path | `404` JSON | No matching route |
+
+## Implementation status
+
+| Phase | Status | Result |
+|---|---|---|
+| 0 - Prerequisites | Pass | Account, region, budget, app, topology, and repository controls documented |
+| 1 - Repository and app | Pass | Stateless Python service, tests, health endpoints, and repository layout implemented |
+| 2 - Container and Helm | Pass | Container build, Helm chart, hardening defaults, and credential-free PR checks implemented |
+| 3 - Terraform foundation | Pass | Remote state, VPC, EKS, ECR, OIDC roles, and encrypted node replacement verified |
+| 4 - Provisioning | Pass | Cluster, private nodes, add-ons, bounded node group, access, and live rollout verified |
+| 5 - CI/CD | Pass | Immutable ECR publishing and namespace-scoped Helm deployment verified |
+| 6 - Workload hardening | Pass | Restricted pod defaults, Pod Security, network policy, and rollback behavior verified |
+| 7 - Observability | Pass | Metrics Server and temporary Prometheus/Grafana/Alertmanager exercise verified and cleaned up |
+| 8 - Teardown | Next | Documented teardown, state recovery, resource inventory, billing follow-up, and final cleanup |
+| 9 - Production assessment | Optional | Separate production SLO, resilience, security, backup, and operating-model review |
 
 Readiness does not depend on external services or persistent data in this
 sample. If dependencies are added later, define their readiness behavior
@@ -124,11 +154,13 @@ phases, failure handling, and phase acceptance criteria.
 - AWS Price List values checked on 2026-12-16: EKS Standard is USD 0.10 per
   cluster-hour, Stockholm `t3.small` Linux is USD 0.0216/hour, a NAT Gateway is
   USD 0.046/hour, an in-use public IPv4 address is USD 0.005/hour, and gp3
-  storage is USD 0.0836/GiB-month. The live node root volume is 20 GiB.
+  storage is USD 0.0836/GiB-month. The live replacement node root volume is
+  20 GiB gp3 and encrypted.
 - A script-based estimate is about USD 0.70 for four hours and USD 127.67 for
   730 hours of the cluster, one node, NAT Gateway, NAT public IPv4, and 20 GiB
   gp3 volume. It excludes NAT data processing, internet/cross-AZ transfer,
   CodeBuild job time, ECR, S3 state versions, and CloudWatch logs. The
   USD 40/month budget therefore requires an ephemeral lab.
-- The current 20 GiB node root volume reports `Encrypted=false`; this is a
-  learning-lab limitation and must be addressed before production use.
+- Phase 8 teardown and a Phase 9 production-readiness assessment remain
+  separate follow-on exercises. Phase 7 does not claim that organizational
+  SLO, backup, compliance, or 24/7 operating targets have been formally approved.
