@@ -262,27 +262,36 @@ is enabled in the live add-on.
 
 ## Demo 6: Show resource usage and node encryption
 
-### Demonstrate
+### Demonstrate - Need to use the updated node
 
 ```powershell
 kubectl --kubeconfig .\eks-platform-lab.kubeconfig top nodes
 kubectl --kubeconfig .\eks-platform-lab.kubeconfig top pods -n eks-platform-demo
 
+$providerId = kubectl --kubeconfig .\eks-platform-lab.kubeconfig `
+  get nodes -o jsonpath="{.items[0].spec.providerID}"
+$instanceId = $providerId.Split("/")[-1]
+
 aws ec2 describe-volumes `
   --profile eks-project `
   --region eu-north-1 `
-  --filters Name=attachment.instance-id,Values=i-071a74fcb07956a02 `
+  --filters Name=attachment.instance-id,Values=$instanceId `
   --query "Volumes[].{VolumeId:VolumeId,Encrypted:Encrypted,Size:Size,State:State}" `
   --output table
 ```
 
-Replace `i-071a74fcb07956a02` with the live worker instance if the node has
-changed.
+The instance ID is discovered from the live Kubernetes node, so this command
+does not depend on a previously recorded instance ID.
 
 ### Explain
 
-The resource requests and limits are visible on the pod and nodes. Metrics
-Server supplies live node/pod CPU and memory data.
+The resource requests and limits are visible on the pod and nodes.
+
+Metrics Server was installed temporarily for the Phase 7 observability
+exercise and removed during cleanup. Therefore `kubectl top` may return
+`Metrics API not available` unless the temporary observability exercise is
+rerun with `.\scripts\phase7-observe.ps1`. This is intentional: the project
+does not leave observability components or Metrics Server running indefinitely.
 
 The encrypted replacement node group uses an encrypted launch template and
 encrypted 20 GiB gp3 root volume.
@@ -343,12 +352,144 @@ terraform -chdir=infra/envs/lab validate
 
 ### Explain
 
-The repository does not allow direct bypass, force-push, or deletion of
-protected `main`. Required PR checks run without AWS credentials.
+#### Branch protection
 
-The publisher workflow assumes the image-publish role through OIDC. The deploy
-workflow assumes the namespace deployment role through OIDC and uses the
-VPC-connected CodeBuild runner.
+The `main` branch is protected. A change must arrive through a pull request
+and pass the repository's required status checks. The project does not allow
+bypass, force-push, or deletion of `main`.
+
+Zero PR approvals are required in this personal lab, but branch protection
+still requires PRs and passing checks. This is a deliberate project choice,
+not the same as no review controls.
+
+The four required checks are:
+
+- **App tests:** runs the Python HTTP and unit tests.
+- **Container build:** builds the image with Buildx without publishing it.
+- **Helm lint and render:** validates the chart and renders the expected
+  Kubernetes manifests.
+- **Terraform format and validate:** checks Terraform formatting and validates
+  both the bootstrap and lab configurations.
+
+View them in GitHub under
+**Settings > Branches > main branch protection rule**.
+
+#### Pull-request flow
+
+The normal flow is:
+
+```text
+Feature branch
+  -> Pull request
+  -> Required checks
+  -> Merge to protected main
+```
+
+Pull-request workflows have only `contents: read` permission. They do not
+configure AWS credentials, assume an IAM role, publish an image, or apply
+Terraform.
+
+This is the key separation: PR validation proves that the code, chart, and
+infrastructure configuration are valid, but it does not provide deployment
+access.
+
+#### GitHub OIDC
+
+OIDC lets GitHub Actions exchange a short-lived workflow identity for AWS
+credentials. The workflow does not store AWS access keys in GitHub secrets.
+
+The IAM trust is restricted to this repository and an exact GitHub
+repository/environment subject. The audience is `sts.amazonaws.com`.
+
+The project uses separate roles:
+
+- `eks-platform-lab-image-publish` for ECR publishing.
+- `eks-platform-lab-cluster-deploy` for namespace-scoped Helm deployment.
+- `eks-platform-lab-infrastructure` for guarded infrastructure operations.
+
+The publisher role cannot deploy Helm. The deployment role cannot publish
+arbitrary images. The infrastructure role has no standing temporary policy
+outside an approved infrastructure exercise.
+
+#### `eks-publish` environment
+
+The `eks-publish` GitHub environment wraps the image-publishing workflow.
+
+See it in GitHub under **Settings > Environments > eks-publish**.
+
+The workflow:
+
+1. Runs only from approved `main` dispatch or push conditions.
+2. Checks out `main`.
+3. Builds the container image.
+4. Assumes the image-publish OIDC role.
+5. Tags the image with the full commit SHA.
+6. Pushes it to ECR `eks-platform-sample`.
+7. Verifies the immutable tag exists in ECR.
+
+The environment restriction is a GitHub deployment guard, while the IAM role
+trust and policy limit what AWS operations are allowed.
+
+#### `eks-lab` environment
+
+The `eks-lab` GitHub environment wraps the Helm deployment workflow.
+
+See it in GitHub under **Settings > Environments > eks-lab**.
+
+The workflow requires an immutable image tag as input. It then:
+
+1. Confirms the repository and ref are `main`.
+2. Assumes the cluster-deploy OIDC role.
+3. Verifies the ECR image exists.
+4. Updates the kubeconfig using EKS.
+5. Labels the existing `eks-platform-demo` namespace for restricted Pod
+   Security Admission; this namespace action is administrator-managed.
+6. Runs Helm upgrade/install for release `phase2`.
+7. Waits for rollout and verifies pod readiness.
+8. Verifies NetworkPolicies and the sample's security settings.
+9. Runs a temporary same-namespace network test.
+10. Removes the temporary test pod.
+
+The deploy role has namespace-scoped edit access. It is not a cluster
+administrator.
+
+#### `eks-infra` environment
+
+The `eks-infra` environment wraps the guarded Terraform workflow.
+
+See it in GitHub under **Settings > Environments > eks-infra**.
+
+It:
+
+1. Runs only from protected `main`.
+2. Assumes the infrastructure OIDC role.
+3. Initializes remote S3 state.
+4. Creates a fresh plan.
+5. Stops unless the plan contains only approved resource changes.
+6. Applies the plan only when the exact-change guard passes.
+7. Deletes local plan/plan JSON files after the run.
+
+The Terraform role can receive only a temporary, plan-specific inline policy
+for an approved exercise. It must not modify IAM trust policies or its own
+permissions.
+
+#### Deployment run history
+
+Open **Actions** in GitHub to show completed and failed runs.
+
+Useful demonstrations:
+
+- **Pull request checks:** verifies the feature branch passed all required
+  checks.
+- **Publish immutable image:** shows the exact commit-SHA image publication.
+- **Deploy lab release:** shows OIDC, ECR verification, Helm rollout, and
+  readiness evidence.
+- **Terraform lab apply:** shows a fresh plan guard and infrastructure apply
+  only from protected `main`.
+
+For this project, environment restrictions are currently `main`-only and
+environment reviewers are not required. This is a deliberate personal-lab
+choice: PR checks and protected branch rules remain required.
 
 ## Demo 9: Show Helm rollback
 
