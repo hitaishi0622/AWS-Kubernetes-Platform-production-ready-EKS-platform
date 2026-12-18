@@ -20,7 +20,8 @@ balancers, or managed metrics resources.
 Run from the repository root:
 
 ```powershell
-.\scripts\phase7-observe.ps1
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File ".\scripts\phase7-observe.ps1"
 ```
 
 The script installs Metrics Server, Prometheus, Alertmanager, kube-state-metrics,
@@ -43,12 +44,35 @@ Open Prometheus locally:
 kubectl --kubeconfig .\eks-platform-lab.kubeconfig -n phase7-observability port-forward svc/phase7-prometheus-server 9090:80
 ```
 
+Open `http://127.0.0.1:9090`.
+
+Useful Prometheus operations:
+
+- **Status > Targets**: verify all Kubernetes/API/node/cAdvisor and
+  kube-state-metrics targets.
+- **Alerts**: inspect `Phase7SampleUnavailable`.
+- **Graph/Table**: switch the result view.
+- Run `up` to verify that scraped targets are reachable.
+- Run sample ready-pod, CPU, memory, and restart queries.
+
+Open Alertmanager locally:
+
+```powershell
+kubectl --kubeconfig .\eks-platform-lab.kubeconfig -n phase7-observability port-forward svc/phase7-alertmanager 9093:9093
+```
+
+Open `http://127.0.0.1:9093`.
+
+Use **Alerts** to view active alert groups, **Silences** for temporary
+suppression, and **Status** for the route and cluster configuration.
+
 ## Controlled alert test
 
 Run:
 
 ```powershell
-.\scripts\phase7-test-alert.ps1
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File ".\scripts\phase7-test-alert.ps1"
 ```
 
 The script sends a unique `Phase7SampleUnavailable` test alert directly to
@@ -81,7 +105,8 @@ metrics, not application-request counters.
 Run:
 
 ```powershell
-.\scripts\phase7-cleanup.ps1
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File ".\scripts\phase7-cleanup.ps1"
 ```
 
 The cleanup removes Metrics Server, the observability Helm release, and the
