@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Counter</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="counter-card" aria-labelledby="counter-title">
+      <p class="eyebrow">AWS Kubernetes Platform</p>
+      <h1 id="counter-title">Counter</h1>
+
+      <output id="count" class="count" aria-live="polite">0</output>
+
+      <div class="actions">
+        <button id="increment-button" class="primary-button" type="button">
+          <span aria-hidden="true">+</span>
+          Increment
+        </button>
+        <button id="reset-button" class="secondary-button" type="button">
+          Reset
+        </button>
+      </div>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
