@@ -495,32 +495,63 @@ choice: PR checks and protected branch rules remain required.
 
 ### Demonstrate
 
-Use an isolated temporary Helm release, not the active `phase2` release:
+Use a separate namespace and an isolated temporary Helm release, not the active
+`phase2` release:
 
 ```powershell
+kubectl --kubeconfig .\eks-platform-lab.kubeconfig `
+  create namespace demo-rollback
+
+kubectl --kubeconfig .\eks-platform-lab.kubeconfig `
+  label namespace demo-rollback `
+  pod-security.kubernetes.io/enforce=restricted `
+  pod-security.kubernetes.io/enforce-version=latest `
+  pod-security.kubernetes.io/audit=restricted `
+  pod-security.kubernetes.io/audit-version=latest `
+  pod-security.kubernetes.io/warn=restricted `
+  pod-security.kubernetes.io/warn-version=latest `
+  --overwrite
+
 helm --kubeconfig .\eks-platform-lab.kubeconfig `
   upgrade --install demo-rollback chart `
-  --namespace eks-platform-demo `
-  --set namespace.create=false `
+  --namespace demo-rollback `
+  --set namespace.name=demo-rollback `
+  --set namespace.create=true `
   --set "image.repository=237468938923.dkr.ecr.eu-north-1.amazonaws.com/eks-platform-sample" `
   --set "image.tag=7079cd252535f34c10ac17d6ab11bd7767835df0" `
   --wait
 
+# Optional demonstration of a failed upgrade:
 helm --kubeconfig .\eks-platform-lab.kubeconfig `
-  -n eks-platform-demo `
-  rollback demo-rollback 1
+  upgrade demo-rollback chart `
+  --namespace demo-rollback `
+  --set namespace.name=demo-rollback `
+  --set namespace.create=false `
+  --set "image.repository=237468938923.dkr.ecr.eu-north-1.amazonaws.com/eks-platform-sample" `
+  --set "image.tag=demo-rollback-missing" `
+  --wait `
+  --timeout 2m `
+  --rollback-on-failure
+# the above command will fail...after that run the below command to show the roolback to good version
 
 helm --kubeconfig .\eks-platform-lab.kubeconfig `
-  -n eks-platform-demo history demo-rollback
+  -n demo-rollback history demo-rollback
+
+# Use the below commands for cleanup
 
 helm --kubeconfig .\eks-platform-lab.kubeconfig `
-  uninstall demo-rollback --namespace eks-platform-demo
+  uninstall demo-rollback --namespace demo-rollback
+
+kubectl --kubeconfig .\eks-platform-lab.kubeconfig `
+  delete namespace demo-rollback --wait=true --timeout=2m
 ```
 
 ### Explain
 
 Helm tracks release revisions and restores a known-good chart/image
-combination. The isolated release should not replace or disturb `phase2`.
+combination. The separate namespace prevents ownership conflicts with the
+existing `phase2` release and keeps the ServiceAccount, NetworkPolicies,
+Deployment, and Service separate.
 
 The exercised rollback behavior is separate from infrastructure teardown.
 
@@ -531,10 +562,40 @@ The exercised rollback behavior is separate from infrastructure teardown.
 This is a temporary exercise and is not left running.
 
 ```powershell
-.\scripts\phase7-observe.ps1
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File ".\scripts\phase7-observe.ps1"
 ```
 
 Open Prometheus and Grafana using the command lines printed by the script.
+Run each port-forward from PowerShell, without Bash `export` syntax:
+
+```powershell
+kubectl --kubeconfig .\eks-platform-lab.kubeconfig `
+  -n phase7-observability `
+  port-forward svc/phase7-prometheus-server 9090:80
+```
+
+For Grafana:
+
+```powershell
+kubectl --kubeconfig .\eks-platform-lab.kubeconfig `
+  -n phase7-observability `
+  port-forward svc/phase7-grafana 3000:80
+```
+
+Open the local URLs in a browser:
+
+- Prometheus: `http://127.0.0.1:9090`
+- Grafana: `http://127.0.0.1:3000`
+- Alertmanager: `http://127.0.0.1:9093`
+
+For the Alertmanager port-forward:
+
+```powershell
+kubectl --kubeconfig .\eks-platform-lab.kubeconfig `
+  -n phase7-observability `
+  port-forward svc/phase7-alertmanager 9093:9093
+```
 
 Prometheus verifies:
 
@@ -544,17 +605,100 @@ Prometheus verifies:
 - Container restart count.
 - Node metrics.
 
+Use Prometheus **Status > Targets** to verify that scrapes are working. The
+Kubernetes API, node/cAdvisor, kube-state-metrics, CoreDNS, and Prometheus
+targets should report `UP`.
+
+Useful Prometheus queries:
+
+```promql
+up
+```
+
+Ready sample pods:
+
+```promql
+sum(kube_pod_status_ready{namespace="eks-platform-demo",pod=~"phase2-eks-platform-sample.*",condition="true"})
+```
+
+Sample container CPU usage in cores:
+
+```promql
+sum(rate(container_cpu_usage_seconds_total{namespace="eks-platform-demo",pod=~"phase2-eks-platform-sample.*",container!="",container!="POD"}[5m]))
+```
+
+Sample container working-set memory in bytes:
+
+```promql
+sum(container_memory_working_set_bytes{namespace="eks-platform-demo",pod=~"phase2-eks-platform-sample.*",container!="",container!="POD"})
+```
+
+Use **Table** for the current value and **Graph** for a time-series view.
+`container_cpu_usage_seconds_total` is a cumulative counter; `rate(...)`
+converts it to CPU usage per second.
+
+Open **Status > Configuration** to see the active scrape configuration.
+Open **Status > Runtime & Build Information** for server runtime details.
+Open **Alerts** to inspect configured rules and their inactive/pending/firing
+state.
+
+Use Alertmanager at `http://127.0.0.1:9093`:
+
+- **Alerts** shows active alert groups.
+- **Silences** creates temporary notification suppressions.
+- **Status** shows routing configuration and cluster readiness.
+- **New Silence** suppresses matching alerts without deleting or fixing them.
+
+Run the deterministic alert test:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File ".\scripts\phase7-test-alert.ps1"
+```
+
+Then open Alertmanager **Alerts** and refresh. The test sends
+`Phase7SampleUnavailable` to the temporary `phase7-webhook` receiver.
+
+Verify webhook delivery:
+
+```powershell
+kubectl --kubeconfig .\eks-platform-lab.kubeconfig `
+  -n phase7-observability `
+  exec deployment/phase7-alert-webhook `
+  -- cat /tmp/alerts.log
+```
+
 Test Alertmanager delivery:
 
 ```powershell
-.\scripts\phase7-test-alert.ps1
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File ".\scripts\phase7-test-alert.ps1"
 ```
 
 Clean up:
 
 ```powershell
-.\scripts\phase7-cleanup.ps1
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File ".\scripts\phase7-cleanup.ps1"
 ```
+
+In Grafana:
+
+1. Open `http://127.0.0.1:3000`.
+2. Sign in with `admin` and the generated password printed by the setup
+   script.
+3. Open **Dashboards**.
+4. Select **Phase 7 - EKS Sample**.
+5. Confirm the datasource is `Prometheus` and its URL is
+   `http://phase7-prometheus-server.phase7-observability.svc:80`.
+6. Read the ready-pod, CPU, memory, and restart panels.
+7. Change the dashboard time range to verify that each panel has live data.
+
+If Grafana asks for a datasource:
+
+- Type: `Prometheus`
+- Access: `Server`
+- URL: `http://phase7-prometheus-server.phase7-observability.svc:80`
 
 ### Explain
 
@@ -630,11 +774,12 @@ The old node group is gone.
 
 ### Demonstrate
 
-Use the existing isolated evidence or repeat a temporary Helm release:
+Use the existing isolated evidence or repeat a temporary Helm release in the
+`demo-rollback` namespace:
 
 ```powershell
 helm --kubeconfig .\eks-platform-lab.kubeconfig `
-  -n eks-platform-demo history demo-rollback
+  -n demo-rollback history demo-rollback
 ```
 
 If no history remains, explain the prior controlled exercise:
