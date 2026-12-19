@@ -15,8 +15,8 @@ The live baseline is:
 - Node group: `eks-platform-lab-nodes-encrypted`
 - Namespace: `eks-platform-demo`
 - Helm release: `phase2`
-- Sample image:
-  `7079cd252535f34c10ac17d6ab11bd7767835df0`
+- Live sample image:
+  `0f0968d294fb64283814655504100341d4a2e428`
 - Full repository:
   `hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform`
 
@@ -111,6 +111,90 @@ The app is stateless. It stores no database records and makes no AWS API calls.
 The `/readyz` response does not depend on external services.
 
 Stop the port-forward with `Ctrl+C`.
+
+## Demo 2A: Show the interactive counter website
+
+### Demonstrate
+
+The live application is now a browser-based counter website. Open a local
+port-forward:
+
+```powershell
+kubectl --kubeconfig .\eks-platform-lab.kubeconfig `
+  -n eks-platform-demo `
+  port-forward deployment/phase2-eks-platform-sample 8080:8080
+```
+
+Open `http://127.0.0.1:8080` in a browser.
+
+Demonstrate:
+
+1. The page loads with the title `Counter`.
+2. The initial value is `0` for a browser that has no saved value.
+3. Click **Increment** several times.
+4. The visible counter increases.
+5. Refresh the browser.
+6. The count remains because the browser stores it in `localStorage`.
+7. Click **Reset**.
+8. The count returns to `0`.
+
+Verify the website assets and API endpoints in another PowerShell window:
+
+```powershell
+Invoke-WebRequest http://127.0.0.1:8080/
+Invoke-WebRequest http://127.0.0.1:8080/styles.css
+Invoke-WebRequest http://127.0.0.1:8080/app.js
+Invoke-RestMethod http://127.0.0.1:8080/healthz
+Invoke-RestMethod http://127.0.0.1:8080/readyz
+```
+
+Verify the live image and pod:
+
+```powershell
+kubectl --kubeconfig .\eks-platform-lab.kubeconfig `
+  -n eks-platform-demo get deployment phase2-eks-platform-sample `
+  -o jsonpath="{.spec.template.spec.containers[0].image}"
+
+kubectl --kubeconfig .\eks-platform-lab.kubeconfig `
+  -n eks-platform-demo get pods
+```
+
+Stop the port-forward with `Ctrl+C`.
+
+### Explain
+
+The root route now serves HTML from [app/index.html](/C:/Users/pc/OneDrive/Desktop/AWS%20Kubernetes%20Platform%20production-ready%20EKS%20platform/app/index.html).
+The browser loads [app/styles.css](/C:/Users/pc/OneDrive/Desktop/AWS%20Kubernetes%20Platform%20production-ready%20EKS%20platform/app/styles.css)
+and [app/app.js](/C:/Users/pc/OneDrive/Desktop/AWS%20Kubernetes%20Platform%20production-ready%20EKS%20platform/app/app.js).
+
+The counter is intentionally browser-side state:
+
+- Increment updates the JavaScript variable.
+- Reset sets the variable to `0`.
+- `localStorage` retains the value across browser refreshes.
+- The Kubernetes pod is not responsible for the count.
+- Pod restarts do not erase the browser's saved count.
+
+The server still serves:
+
+- `/` as the counter website.
+- `/styles.css` as the stylesheet.
+- `/app.js` as the browser JavaScript.
+- `/healthz` as liveness.
+- `/readyz` as readiness.
+
+This is a stateless server example. The displayed count is persisted in the
+browser, not in the Python pod or a database.
+
+The website was implemented through the normal project delivery path:
+
+1. Added files to a feature branch.
+2. Updated Python HTTP static-file handling.
+3. Added browser and static-asset tests.
+4. Passed the required PR checks.
+5. Published an immutable commit-SHA image to ECR.
+6. Deployed the image through Helm.
+7. Verified the pod and health endpoints.
 
 ## Demo 3: Show Helm packaging
 
