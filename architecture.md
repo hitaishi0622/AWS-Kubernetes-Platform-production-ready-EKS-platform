@@ -25,21 +25,77 @@ The first implementation is a **nonproduction learning lab**, not a production d
 
 ```mermaid
 flowchart LR
-  Dev[Developer] -->|Pull request| GH[GitHub repository]
-  GH -->|GitHub Actions: checks, build, publish| ECR[Amazon ECR]
-  GH -->|OIDC short-lived role| AWS[AWS account]
-  AWS --> TF[Terraform]
-  TF --> VPC[VPC: 2 Availability Zones]
-  TF --> EKS[EKS control plane]
-  VPC --> Nodes[Private worker nodes]
-  EKS --> Nodes
-  Nodes -->|pull image| ECR
-  GH -->|OIDC deploy role: Helm| EKS
-  Nodes --> App[Sample service]
-  User[Developer browser] -->|kubectl port-forward| App
-  Nodes --> Logs[CloudWatch basic logs / optional short exercise]
-  App -. optional AWS API call .-> PodID[EKS Pod Identity]
-  PodID -. scoped role .-> S3[Demo S3 resource, only if needed]
+  Developer[Developer]
+
+  subgraph Github["GitHub"]
+    Repo[Protected repository]
+    PR[Pull request + required checks]
+    Publish[Image publisher workflow]
+    Deploy[Helm deploy workflow]
+  end
+
+  subgraph AWS["AWS account - eu-north-1"]
+    subgraph Identity["GitHub OIDC and IAM"]
+      ImageRole[Image publishing role]
+      DeployRole[Namespace deploy role]
+      InfraRole[Infrastructure role]
+      PodRole[Optional Pod Identity role]
+    end
+
+    subgraph State["Terraform state"]
+      S3[S3 state bucket]
+      Lock[Native state lock]
+    end
+
+    subgraph Network["VPC - two Availability Zones"]
+      Pub[Public subnets]
+      Priv[Private subnets]
+      NAT[NAT Gateway]
+      APICidr[Restricted EKS API access]
+    end
+
+    subgraph Compute["Amazon EKS"]
+      Control[EKS control plane]
+      Nodes[Private managed nodes]
+      Service[Counter/Sample ClusterIP Service]
+      Pod[Sample pod]
+    end
+
+    ECR[Amazon ECR immutable images]
+    Logs[Optional CloudWatch logs]
+    DemoS3[Optional demo S3 resource]
+  end
+
+  Developer -->|Create branch and PR| Repo
+  Repo -->|Open PR| PR
+  PR -->|Checks pass| Repo
+
+  Repo -->|Merge to main| Publish
+  Publish -->|OIDC| ImageRole
+  ImageRole -->|Build and push immutable tag| ECR
+
+  Repo -->|Manual main dispatch| Deploy
+  Deploy -->|OIDC| DeployRole
+  DeployRole -->|Helm upgrade| Service
+
+  Developer -->|Review and approved Terraform plan| InfraRole
+  InfraRole -->|Plan/apply| State
+  InfraRole -->|Provision| Network
+  InfraRole -->|Provision| Compute
+  S3 -. state metadata .-> InfraRole
+
+  Pub --> NAT
+  NAT --> Priv
+  Priv --> Nodes
+  Control --> Nodes
+  Nodes --> Pod
+  Nodes -->|Pull image| ECR
+  Service --> Pod
+  Pod -->|No AWS permission by default| Logs
+
+  Developer -->|kubectl port-forward| Service
+  Pod -. optional workload identity .-> PodRole
+  PodRole -. scoped access .-> DemoS3
 ```
 
 The diagram shows logical relationships, not every AWS-managed control-plane connection. The EKS control plane is AWS-managed and communicates with worker nodes through the cluster networking configuration. Terraform creates the network and cluster; application delivery is handled separately by GitHub Actions and Helm.
