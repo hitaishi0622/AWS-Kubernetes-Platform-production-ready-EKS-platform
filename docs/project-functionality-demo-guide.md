@@ -770,7 +770,20 @@ In Grafana:
 
 1. Open `http://127.0.0.1:3000`.
 2. Sign in with `admin` and the generated password printed by the setup
-   script.
+   script. If that output was missed, retrieve and decode the password in
+   PowerShell:
+
+```powershell
+$encodedPassword = kubectl --kubeconfig .\eks-platform-lab.kubeconfig `
+  -n phase7-observability `
+  get secret phase7-grafana-admin `
+  -o jsonpath="{.data.admin-password}"
+[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encodedPassword))
+```
+
+Do not pipe the value to `base64 --decode`; that is a Unix utility and is not
+available in Windows PowerShell by default.
+
 3. Open **Dashboards**.
 4. Select **Phase 7 - EKS Sample**.
 5. Confirm the datasource is `Prometheus` and its URL is
