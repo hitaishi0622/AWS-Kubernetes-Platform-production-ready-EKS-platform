@@ -1023,3 +1023,16 @@ Its strongest lesson is separation of responsibilities:
 - NetworkPolicy limits pod traffic.
 - Metrics and alerts provide operational evidence.
 - Cleanup prevents idle resources from continuing to accrue cost.
+
+
+# Phase 8 – Upgrade the disposable lab means practising an EKS version upgrade on your temporary learning environment.
+
+Your project runbook records a rebuild on EKS 1.36, intended for a later 1.37 upgrade.
+What will happen?
+1. Check the current environment — confirm cluster health, node versions, application health and resource costs.
+2. Check compatibility — confirm the next Kubernetes version supports your nodes, application and EKS add-ons.
+3. Upgrade the control plane — update the EKS managed Kubernetes version.
+4. Upgrade worker nodes — replace or update workers to a compatible version. Your single-node lab may experience downtime.
+5. Update add-ons — align VPC CNI, CoreDNS and kube-proxy versions with the upgraded cluster.
+6. Verify the application — check node readiness, pods, Helm release and application health.
+7. Record the results — document versions, issues, downtime and costs in eval.md.

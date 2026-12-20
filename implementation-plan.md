@@ -15,6 +15,9 @@ operational requirements have been independently defined and validated.
 
 ## Current baseline
 
+The earlier live-resource statements in this baseline are historical. The lab
+was destroyed and rebuilt on 2026-12-21; see Phase 8 for current evidence.
+
 - Phase 0-5 implementation was merged through PR #1. PR #2 corrected the
   GitHub OIDC subject mismatch and merged as
   `7079cd252535f34c10ac17d6ab11bd7767835df0`.
@@ -57,7 +60,7 @@ operational requirements have been independently defined and validated.
   730 hours, checked 2026-12-16), before other charges. AWS Price List values
   for `eu-north-1` on 2026-12-16 are USD 0.0216/hour for Linux `t3.small`,
   USD 0.046/hour for NAT Gateway, USD 0.005/hour for its in-use public IPv4,
-  and USD 0.0836/GiB-month for gp3. The live node root volume is 20 GiB.
+  and USD 0.0836/GiB-month for gp3. The former node root volume was 20 GiB.
   A script-based estimate is about USD 0.70 for four hours and USD 127.67 for
   730 hours with one cluster, one node, one NAT Gateway, one public IPv4, and
   20 GiB gp3. NAT data processing, internet/cross-AZ transfer, CodeBuild time,
@@ -348,6 +351,13 @@ Deliverables:
 - Upgrade/rebuild/teardown runbooks and final cost review.
 - Updated project docs with actual implementation status, not intended status.
 
+Status: the [Phase 8 runbook](./docs/phase8-operations.md) records the approved
+2026-12-21 teardown, regional inventory, retained state, and subsequent EKS
+1.36 rebuild and subsequent 1.37 control-plane, node, and kube-proxy upgrade.
+An isolated S3 state-version restore and Terraform inspection were verified.
+Delayed billing follow-up is pending starting 2026-12-22, so the exit gate
+remains open.
+
 Exit gate: the lab can be safely torn down and leftover charges/resources are
 understood; the docs let another developer reproduce and operate the exercise.
 
@@ -386,10 +396,10 @@ the lab alone does not satisfy this gate.
 
 ## Immediate next actions
 
-1. Review a narrowly scoped policy for the Terraform infrastructure role.
-   Do not attach the generated Autopilot baseline.
-2. Complete Phase 6-8 hardening, observability, recovery, upgrade, and teardown
-   work as separate approved exercises.
-3. Destroy the ephemeral lab within the approved runtime and record the
-   remaining state bucket/resource inventory. A budget alert is not a spending
-   cap.
+1. Recheck billing after delayed usage is reported, starting on 2026-12-22.
+   A budget alert is not a spending cap.
+2. Keep the state bucket and the two separately created GitHub connections
+   unless their deletion is separately approved.
+3. Before an upgrade or further infrastructure changes, review cost and a
+   narrowly scoped infrastructure policy. Do not attach the generated
+   Autopilot baseline. Destroy the running lab again when it is no longer needed.

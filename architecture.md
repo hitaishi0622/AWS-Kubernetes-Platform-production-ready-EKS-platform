@@ -1,8 +1,9 @@
 # AWS Kubernetes Platform Architecture
 
-**Status:** Phase 0-5 happy path deployed in a nonproduction lab; follow-on
-hardening and failure-recovery exercises remain
-**Last updated:** 2026-12-16 (Asia/Calcutta)
+**Status:** Phases 0-7 were exercised in a nonproduction lab. Phase 8
+teardown, regional inventory, rebuild, upgrade, and an isolated state-version
+restore were verified on 2026-12-21; delayed billing follow-up remains pending.
+**Last updated:** 2026-12-21 (Asia/Calcutta; live evidence dates vary)
 **Related documents:** [`PROBLEM-STATEMENT.md`](PROBLEM-STATEMENT.md), [`PROJECT-CONTEXT.md`](PROJECT-CONTEXT.md), [`implementation-plan.md`](implementation-plan.md), [`edgecase.md`](edgecase.md), [`eval.md`](eval.md)
 
 ## 1. Purpose
@@ -114,7 +115,7 @@ The diagram shows logical relationships, not every AWS-managed control-plane con
   confirmed completing the verification email on 2026-12-16; the API does not
   expose confirmation state. Do not create spend just to test a threshold.
   Budget alerts can be delayed and do not stop resources.
-- AWS Price List values checked on 2026-12-16: EKS Standard is USD 0.10 per cluster-hour, Stockholm `t3.small` Linux is USD 0.0216/hour, a NAT Gateway is USD 0.046/hour, an in-use public IPv4 address is USD 0.005/hour, and gp3 storage is USD 0.0836/GiB-month. The live node root volume is 20 GiB.
+- AWS Price List values checked on 2026-12-16: EKS Standard is USD 0.10 per cluster-hour, Stockholm `t3.small` Linux is USD 0.0216/hour, a NAT Gateway is USD 0.046/hour, an in-use public IPv4 address is USD 0.005/hour, and gp3 storage is USD 0.0836/GiB-month. The former node root volume was 20 GiB.
 - A script-based baseline estimate is about USD 0.70 for four hours and USD 127.67 for 730 hours of one cluster, one node, one NAT Gateway, its public IPv4 address, and a 20 GiB gp3 volume. It excludes NAT data processing, internet/cross-AZ transfer, CodeBuild job time, ECR, S3 state versions, and CloudWatch logs. The approved budget therefore rules out a continuously running cluster.
 - The account-plan API returned no account-plan record, so cost planning conservatively assumes no Free Tier/credits. The user may revise this if credits are later verified.
 
@@ -126,7 +127,7 @@ The diagram shows logical relationships, not every AWS-managed control-plane con
 - One NAT Gateway is the initial cost-reduced egress design for private nodes. Route both private AZs through it only for the learning lab; this introduces an AZ dependency and cross-AZ traffic. The production alternative is one NAT Gateway per AZ or a reviewed set of VPC endpoints.
 - EKS API endpoint is public with access restricted to the learner's current public IP where practical. Do not expose it to `0.0.0.0/0`. If the IP changes, update the allow-list rather than opening it broadly. A private endpoint with VPN/managed connectivity is a production option and may add cost/complexity.
 - Use private DNS and standard VPC routing. Do not add a public ingress/load balancer in the baseline.
-- Use a small bounded managed node group. The live lab has one `t3.small` node with a `1/1/2` min/desired/max configuration in private subnets. This is sufficient for the stateless sample but does not provide production capacity or meaningful node-level fault tolerance.
+- Use a small bounded managed node group. Before teardown, the lab had one `t3.small` node with a `1/1/2` min/desired/max configuration in private subnets. This was sufficient for the stateless sample but did not provide production capacity or meaningful node-level fault tolerance.
 - Keep cluster autoscaler or Karpenter as a staged learning exercise. Configure minimum capacity carefully and scale down when idle; autoscaling does not itself impose a cost ceiling.
 
 ### 4.3 Application access
@@ -242,10 +243,13 @@ Do not leave multiple observability stacks running. Managed log, metric, tracing
 The baseline app is stateless. Document this explicitly: redeploying it from source and Helm restores the service, but does not restore arbitrary persistent data.
 
 - **Application rollback:** deploy a known prior chart/image version using Helm history/rollback; verify readiness and record the event.
-- **Cluster upgrade:** check supported EKS version paths and add-on compatibility; update a disposable environment; upgrade control plane and managed node groups in the documented order; verify workloads and add-ons; retain a rollback/replacement plan because control-plane version downgrade is not the recovery mechanism.
+- **Cluster upgrade:** check supported EKS version paths and add-on compatibility; update a disposable environment; upgrade control plane and managed node groups in the documented order; verify workloads and add-ons. EKS offers a conditional, time-limited control-plane rollback for eligible in-place upgrades; check its current prerequisites and retain a separate rebuild plan.
 - **Infrastructure recovery:** keep Terraform code and state protected. Recreate disposable infrastructure from reviewed code when appropriate. State backup/versioning helps recover Terraform metadata, but infrastructure resources and data require their own backups.
 - **Persistent data exercise:** if adding a stateful component, define its backup target, encryption, retention, restore test, and cleanup before creating it. Backups/snapshots can continue to incur charges after cluster teardown.
 - **Disaster recovery:** for this lab, use documented rebuild from code in the same region. Cross-region standby and replicated data are production topics that materially increase cost.
+
+See the [Phase 8 operations runbook](./docs/phase8-operations.md) for upgrade,
+state recovery, rebuild, and teardown procedures and their exercise status.
 
 ## 10. Cost model and guardrails
 
@@ -293,33 +297,37 @@ These production choices depend on service availability, data sensitivity, compl
 
 ## 12. Decisions and current gaps
 
-- The live lab is in `eu-north-1`; cluster `eks-platform-lab` is ACTIVE with one
-  Ready `t3.small` node, active CoreDNS/VPC CNI/kube-proxy add-ons, and the
-  public EKS endpoint restricted to `49.206.19.153/32`. Private endpoint access
-  is enabled for the VPC-connected CodeBuild runner.
-- ECR `eks-platform-sample` contains image
+- Before teardown, the lab in `eu-north-1` had cluster `eks-platform-lab`, one
+  Ready `t3.small` node, active CoreDNS/VPC CNI/kube-proxy add-ons, and a
+  restricted public EKS endpoint. Private endpoint access supported the
+  VPC-connected CodeBuild runner.
+- Before teardown, ECR `eks-platform-sample` contained image
   `7079cd252535f34c10ac17d6ab11bd7767835df0` with digest
   `sha256:7f91e2039cb316e9ed7d481f682143b765a438b9bede98b7e5bf31fb26cffbdc`.
-  Helm release `phase2` is deployed in `eks-platform-demo`; the deployment has
-  one available replica and its pod is `1/1 Running`.
-- The current node's 20 GiB gp3 root volume reports `Encrypted=false`. This is
-  a nonproduction lab limitation; configure encrypted node storage before any
-  production use.
-- The GitHub infrastructure role exists with no attached permissions. A
+  Helm release `phase2` had one available replica in `eks-platform-demo`.
+  The cluster, ECR repository and images, and runner were destroyed on
+  2026-12-21, then rebuilt on EKS 1.36 and upgraded to 1.37. The current deployment has one
+  available replica using image tag `d88b0179c09f0998e45161c0c46a459c803a27e4`.
+- The last verified node replacement uses an encrypted launch template and
+  encrypted 20 GiB gp3 root volume; recheck current state before operations.
+- The former GitHub infrastructure role had no attached permissions. A
   generated Autopilot baseline was not attached because it included wildcard
   resources and destructive IAM actions. A scoped policy and explicit
-  authorization are still required before GitHub can provision infrastructure.
+  authorization are required before a recreated role can provision infrastructure.
 - The user confirmed completing the budget verification email on 2026-12-16;
   its status is not observable from the Budgets API. A controlled rollback
   test on a temporary release restored its
-  known-good image after an intentionally failed upgrade; the active `phase2`
+  known-good image after an intentionally failed upgrade; the then-active `phase2`
   release remained unchanged.
 - GitHub `main` requires PRs, zero approvals, no bypass, and all four PR checks.
   The `eks-publish`/`eks-lab` environments are restricted to `main` with no
   required reviewers, per the user's choice. The user selected zero required
   PR approvals as a separate policy.
-- Phases 6-8 (workload hardening, observability, recovery, upgrade, and
-  teardown) remain outside the Phase 0-5 completion request.
+- Phases 6 and 7 have recorded workload-hardening and observability exercises.
+  Phase 8 teardown, regional inventory, rebuild, upgrade, and an isolated
+  state-version restore were verified; delayed billing follow-up remains
+  pending. The state bucket and two separately created GitHub connections were
+  retained.
 
 ## 13. Acceptance checks for the architecture
 

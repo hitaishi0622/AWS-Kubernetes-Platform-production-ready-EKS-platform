@@ -9,9 +9,9 @@ Project planning documents currently remain at the repository root:
 - [Edge cases](../edgecase.md)
 - [Evaluation criteria](../eval.md)
 
-Operational runbooks will be added here as later implementation phases
-produce and test them.
+Operational runbooks distinguish documented procedures from verified exercises.
 
 - [Phase 7 observability](./phase7-observability.md)
+- [Phase 8 operations and teardown](./phase8-operations.md)
 - [Project implementation history](./project-implementation-history.md)
 - [Project functionality demo guide](./project-functionality-demo-guide.md)

@@ -1,10 +1,12 @@
 # Terraform infrastructure
 
 Terraform defines the state bootstrap, lab network, EKS, ECR, OIDC roles, and
-CodeBuild deployment runner. The lab infrastructure is applied in account
-`237468938923` and region `eu-north-1`; the Phase 0-5 application delivery
-happy path is also deployed. This file records remaining lab limitations and
-the boundary between manual infrastructure changes and automated app delivery.
+CodeBuild deployment runner. The lab in account `237468938923` and region
+`eu-north-1` was destroyed and rebuilt on 2026-12-21; the state bucket was
+retained. The cluster was rebuilt on EKS 1.36 and upgraded to 1.37 using local,
+ignored `terraform.tfvars` overrides. Earlier live-resource details below are historical evidence, not
+current deployment status. This file records lab limitations and the boundary
+between manual infrastructure changes and automated app delivery.
 
 ## Layout
 
@@ -62,19 +64,20 @@ temporary plan files were removed. Do not attach that baseline. Generate and
 review a scoped policy from the actual intended Terraform changes, then obtain
 explicit authorization before attaching it.
 
-Current verified pins:
+Post-upgrade lab pins (local `terraform.tfvars` overrides):
 
 - Region: `eu-north-1`
 - Kubernetes: `1.37`
-- VPC CNI: `v1.23.4-eksbuild.1`
-- CoreDNS: `v1.14.7-eksbuild.44`
+- VPC CNI: `v1.23.3-eksbuild.2`
+- CoreDNS: `v1.14.7-eksbuild.42`
 - kube-proxy: `v1.37.0-eksbuild.48`
 - Node default: `t3.small`
 - Bounds: `1` minimum, `1` desired, `2` maximum
 - NAT: one shared NAT gateway
 
-Versions were checked through the AWS CLI on 2026-12-16. Re-check them before
-any future apply because AWS-supported versions and add-on builds can change.
+Versions were checked through the AWS CLI on 2026-12-21. Repository defaults
+remain at 1.37; re-check compatibility before any future apply because
+AWS-supported versions and add-on builds can change.
 
 ## Plan and apply
 
@@ -247,5 +250,16 @@ The user chose zero required PR approvals and no required environment reviewers;
 both are recorded deviations from the original review policy. A controlled
 rollback test on a temporary release restored its known-good image after an
 intentionally failed upgrade; the active `phase2` release remained unchanged.
-The infrastructure role remains unpermissioned, and the node root volume is
-unencrypted; the lab is not production-ready.
+The infrastructure role was unpermissioned, and the node root volume was
+encrypted as recorded in the Phase 4 evidence above; the lab is not
+production-ready.
+
+## Phase 8 operations
+
+See the [Phase 8 runbook](../docs/phase8-operations.md) for upgrade,
+state-version recovery, rebuild, approved teardown, residual-resource inventory,
+and billing follow-up. Teardown, regional inventory, rebuild, and upgrade were
+verified, along with an isolated state-version restore drill. Delayed billing
+follow-up remains pending.
+The guarded Phase 3 workflow does not support general upgrades or destroy
+operations.

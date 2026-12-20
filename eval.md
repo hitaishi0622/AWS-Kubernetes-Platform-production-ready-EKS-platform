@@ -384,31 +384,38 @@ cluster remained available and the sample stayed healthy.
 
 ### Criteria
 
-- [ ] Upgrade documentation identifies supported version paths, add-on
+- [x] Upgrade documentation identifies supported version paths, add-on
   compatibility, validation, and recovery/rebuild steps.
-- [ ] Terraform state recovery is documented separately from infrastructure or
+- [x] Terraform state recovery is documented separately from infrastructure or
   application-data recovery.
-- [ ] Any persistent-data exercise has an approved backup/restore design and
+- [x] Any persistent-data exercise has an approved backup/restore design and
   tested restore; otherwise the initial stateless boundary is explicit.
-- [ ] Teardown procedure records what is retained (especially state) and what
-  is destroyed.
-- [ ] Post-destroy inventory checks the planned billable resource categories:
+- [x] An actual teardown records what is retained (especially state) and what
+  is destroyed; the procedure is documented.
+- [x] Post-destroy inventory checks the planned billable resource categories:
   NAT, load balancers, public IPs, EC2/EBS, snapshots, logs, ECR, S3 versions,
   and backups.
 - [ ] Remaining resources and delayed billing are investigated and documented.
-- [ ] README, architecture, implementation plan, and edge-case guidance reflect
+- [x] README, architecture, implementation plan, and edge-case guidance reflect
   actual status, assumptions, and known limitations.
 
 ### Evidence
 
-Record upgrade/rebuild exercises or their pending status, teardown result,
-post-destroy inventory, retained-resource decision, billing follow-up date, and
-updated documentation.
+The [Phase 8 runbook](./docs/phase8-operations.md) records the approved
+2026-12-21 teardown, the 45-resource destroy, regional inventory, and retained
+state and connections. The lab was then rebuilt on EKS 1.36 and the
+application was successfully published, deployed, and health-checked, as
+recorded in the runbook. The control plane, node group, and kube-proxy were
+subsequently upgraded to 1.37 and verified. The budget data checked immediately
+after teardown predates it; delayed billing must be reviewed starting
+2026-12-22. An isolated S3 state-version restore and Terraform inspection
+succeeded.
 
 ### Exit decision
 
-**Pass** when the environment is accounted for after teardown, retained state
-is intentional, and another developer can follow the current operating docs.
+**In progress**. Pass only when the environment is accounted for after
+teardown, retained state is intentional, billing is reviewed, and another
+developer can follow the current operating docs.
 
 ## Phase 9 - Optional production-readiness assessment
 

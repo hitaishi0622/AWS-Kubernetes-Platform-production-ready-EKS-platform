@@ -6,8 +6,8 @@ immutable application delivery, Kubernetes workload isolation, observability,
 rollback, and operational recovery practices that are directly transferable to
 larger production environments.
 
-The live lab intentionally minimizes cost while preserving production-minded
-controls. It uses:
+The lab was designed to minimize cost while preserving production-minded
+controls. Its architecture uses:
 
 - Amazon EKS with private worker nodes and a bounded managed node group.
 - Terraform with encrypted, versioned remote state and locking.
@@ -19,13 +19,12 @@ controls. It uses:
 - Metrics Server and an optional, temporary Prometheus/Grafana/Alertmanager
   observability exercise.
 
-The AWS cluster and CodeBuild deployment runner are live. Helm release `phase2`
-is deployed in `eks-platform-demo`, with one ready pod using the immutable
-`7079cd252535f34c10ac17d6ab11bd7767835df0` image. The AWS Budget alert is not
-a spending cap; the lab remains ephemeral and is expected to be torn down after
-exercises when it is no longer needed.
+The lab was destroyed, rebuilt on EKS 1.36, and upgraded to 1.37 on 2026-12-21. One worker
+node, the CodeBuild runner, and the sample workload are running again. The
+versioned Terraform state bucket was retained. AWS Budget alerts are not a
+spending cap; the running lab and retained resources incur charges.
 
-## Phase 7 status
+## Operations status
 
 Phase 7 observability is implemented with a temporary Prometheus/Grafana/
 Alertmanager exercise. Metrics Server and the observability stack were verified
@@ -33,7 +32,12 @@ live, then removed; the node group was restored to one node. See
 [Phase 7 observability](./docs/phase7-observability.md) for setup, alert
 delivery, retention, dashboard access, and cleanup.
 
-## Current phase
+The [Phase 8 operations runbook](./docs/phase8-operations.md) covers upgrades,
+state recovery, rebuild, teardown, resource inventory, and billing follow-up.
+Teardown, regional inventory, rebuild, upgrade, and an isolated state-version
+restore drill were verified. Delayed billing follow-up remains pending.
+
+## Historical delivery evidence
 
 Phase 0-5 code was merged through
 [PR #1](https://github.com/hitaishi0622/AWS-Kubernetes-Platform-production-ready-EKS-platform/pull/1);
@@ -48,16 +52,16 @@ Deployment
 completed successfully on the VPC-connected runner. The rollout reported
 `1/1` available and the pod `1/1 Running`.
 
-The image-publish and namespace-scoped deploy roles use exact
-repository/environment OIDC subjects. The Terraform infrastructure role has no
+Before teardown, the image-publish and namespace-scoped deploy roles used exact
+repository/environment OIDC subjects. The Terraform infrastructure role had no
 standing attached permissions outside approved temporary infrastructure
 exercises. The generated policy candidates from static analysis were rejected
 and not attached because they included broader permissions than required.
-The live node group uses an encrypted launch template and encrypted 20 GiB
-gp3 root volume. The user confirmed completing the budget verification email
+The node group used an encrypted launch template and encrypted 20 GiB gp3 root
+volume. The user confirmed completing the budget verification email
 on 2026-12-16; the Budgets API does not expose confirmation status. A controlled
 rollback exercise restored a temporary test release after a failed image
-upgrade; the active `phase2` release remained unchanged.
+upgrade; the then-active `phase2` release remained unchanged.
 
 ## Run and test the service
 
@@ -92,7 +96,7 @@ port.
 | 5 - CI/CD | Pass | Immutable ECR publishing and namespace-scoped Helm deployment verified |
 | 6 - Workload hardening | Pass | Restricted pod defaults, Pod Security, network policy, and rollback behavior verified |
 | 7 - Observability | Pass | Metrics Server and temporary Prometheus/Grafana/Alertmanager exercise verified and cleaned up |
-| 8 - Teardown | Next | Documented teardown, state recovery, resource inventory, billing follow-up, and final cleanup |
+| 8 - Operations and teardown | In progress | Teardown, rebuild, upgrade, and isolated state-version restore verified; delayed billing follow-up remains pending |
 | 9 - Production assessment | Optional | Separate production SLO, resilience, security, backup, and operating-model review |
 
 Readiness does not depend on external services or persistent data in this
@@ -154,13 +158,13 @@ phases, failure handling, and phase acceptance criteria.
 - AWS Price List values checked on 2026-12-16: EKS Standard is USD 0.10 per
   cluster-hour, Stockholm `t3.small` Linux is USD 0.0216/hour, a NAT Gateway is
   USD 0.046/hour, an in-use public IPv4 address is USD 0.005/hour, and gp3
-  storage is USD 0.0836/GiB-month. The live replacement node root volume is
-  20 GiB gp3 and encrypted.
+  storage is USD 0.0836/GiB-month. The former replacement node root volume
+  was 20 GiB gp3 and encrypted.
 - A script-based estimate is about USD 0.70 for four hours and USD 127.67 for
   730 hours of the cluster, one node, NAT Gateway, NAT public IPv4, and 20 GiB
   gp3 volume. It excludes NAT data processing, internet/cross-AZ transfer,
   CodeBuild job time, ECR, S3 state versions, and CloudWatch logs. The
   USD 40/month budget therefore requires an ephemeral lab.
-- Phase 8 teardown and a Phase 9 production-readiness assessment remain
-  separate follow-on exercises. Phase 7 does not claim that organizational
+- Phase 8 billing follow-up and a Phase 9 production-readiness assessment
+  remain separate follow-on exercises. The lab does not claim that organizational
   SLO, backup, compliance, or 24/7 operating targets have been formally approved.

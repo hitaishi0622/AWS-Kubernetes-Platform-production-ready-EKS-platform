@@ -85,6 +85,10 @@ to make a demo pass.
 
 ## 7. Upgrade, recovery, and teardown
 
+The [Phase 8 runbook](./docs/phase8-operations.md) records the verified
+teardown, rebuild, upgrade, and an isolated state-version restore drill.
+Delayed billing follow-up remains unverified.
+
 | Edge case | Safe handling | Verify |
 |---|---|---|
 | EKS upgrade path or add-on compatibility is unclear | Pause the upgrade. Check currently supported version paths and add-on compatibility, then test in the disposable lab. | Record pre-upgrade versions and post-upgrade control-plane, node, add-on, and workload health. |
