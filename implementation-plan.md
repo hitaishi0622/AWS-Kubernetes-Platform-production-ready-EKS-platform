@@ -50,12 +50,13 @@ bucket; see Phase 8 for current evidence.
   reviewer; record this as a deliberate deviation from the original PR-review
   policy. The `main` PR rule, required checks, and main-only environments are
   configured.
-- AWS Budget `eks-platform-lab-monthly-cost` is configured in the Budgets API
+- AWS Budget `eks-platform-lab-monthly-cost` was configured in the Budgets API
   region `us-east-1`: USD 40/month, actual alerts at 50%, 80%, and 100%, and a
   100% forecast alert. AWS reports one email subscriber for each threshold;
   its API does not expose email-confirmation status. The user confirmed
   completing the budget verification email on 2026-12-16. Do not trigger
-  spending just to test an alert threshold.
+  spending just to test an alert threshold. The budget was deleted with owner
+  approval after the final teardown.
 - AWS's [published EKS pricing](https://aws.amazon.com/eks/pricing/) lists a
   standard-support fee of USD 0.10 per cluster-hour (approximately USD 73 for
   730 hours, checked 2026-12-16), before other charges. AWS Price List values

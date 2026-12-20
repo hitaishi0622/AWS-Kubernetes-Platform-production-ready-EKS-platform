@@ -26,6 +26,8 @@ GitHub connections. The default VPC remains. The former node was terminated
 and NAT gateway deleted. S3 bucket listing and the project IAM role check were
 empty. The resource tagging API still listed some deleted resources; direct
 service inventories above were used to check their current state.
+The owner also approved deleting the lab budget alert; the Budgets API returned
+no remaining budgets after deletion.
 
 The state bucket and its recovery versions no longer exist. Rebuilding requires
 a new bootstrap and reviewed configuration; previous state cannot be restored
