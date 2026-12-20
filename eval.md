@@ -402,8 +402,8 @@ cluster remained available and the sample stayed healthy.
 ### Evidence
 
 The [Phase 8 runbook](./docs/phase8-operations.md) records the approved
-2026-12-21 teardown, the 45-resource destroy, regional inventory, and retained
-state and connections. The lab was then rebuilt on EKS 1.36 and the
+2026-12-21 teardown, the 45-resource destroy, and regional inventory.
+The lab was then rebuilt on EKS 1.36 and the
 application was successfully published, deployed, and health-checked, as
 recorded in the runbook. The control plane, node group, and kube-proxy were
 subsequently upgraded to 1.37 and verified. The budget data checked immediately
@@ -411,10 +411,15 @@ after teardown predates it; delayed billing must be reviewed starting
 2026-12-22. An isolated S3 state-version restore and Terraform inspection
 succeeded.
 
+The final approved teardown subsequently destroyed the lab, its ECR images,
+the state bucket and its versions, and the GitHub connections. Regional
+inventory and both Terraform destroy plans were checked; delayed billing
+review remains pending.
+
 ### Exit decision
 
 **In progress**. Pass only when the environment is accounted for after
-teardown, retained state is intentional, billing is reviewed, and another
+teardown, the deletion decision is recorded, billing is reviewed, and another
 developer can follow the current operating docs.
 
 ## Phase 9 - Optional production-readiness assessment

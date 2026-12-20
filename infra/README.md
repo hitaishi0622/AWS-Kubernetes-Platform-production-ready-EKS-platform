@@ -2,10 +2,12 @@
 
 Terraform defines the state bootstrap, lab network, EKS, ECR, OIDC roles, and
 CodeBuild deployment runner. The lab in account `237468938923` and region
-`eu-north-1` was destroyed and rebuilt on 2026-12-21; the state bucket was
-retained. The cluster was rebuilt on EKS 1.36 and upgraded to 1.37 using local,
-ignored `terraform.tfvars` overrides. Earlier live-resource details below are historical evidence, not
-current deployment status. This file records lab limitations and the boundary
+`eu-north-1` was destroyed and rebuilt on 2026-12-21. The cluster was rebuilt
+on EKS 1.36 and upgraded to 1.37 using local, ignored `terraform.tfvars`
+overrides. It was subsequently destroyed again, including its state bucket.
+Live-resource details below are historical evidence, not current deployment
+status. Recreating the lab requires a new bootstrap and reviewed inputs.
+This file records lab limitations and the boundary
 between manual infrastructure changes and automated app delivery.
 
 ## Layout
@@ -138,10 +140,10 @@ The lab was provisioned in account `237468938923`, region `eu-north-1`, on
 - ECR: `eks-platform-sample`
 - Terraform state: `eks-platform-state-237468938923`
 
-The kubeconfig is stored locally as `eks-platform-lab.kubeconfig` and ignored
-by Git. There is no four-hour runtime gate for this personal learning project.
-The cluster, worker, and NAT gateway continue to incur charges while running;
-destroy the lab when it is no longer needed.
+The historical kubeconfig is stored locally as `eks-platform-lab.kubeconfig`
+and ignored by Git; it no longer points to a running cluster. There is no
+four-hour runtime gate for this personal learning project. A rebuilt cluster,
+worker, and NAT gateway incur charges while running.
 
 The VPC CNI add-on configuration enables Kubernetes network policy
 enforcement with `"enableNetworkPolicy":"true"`. The sample namespace uses

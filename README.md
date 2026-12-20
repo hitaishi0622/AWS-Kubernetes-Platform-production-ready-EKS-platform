@@ -19,10 +19,10 @@ controls. Its architecture uses:
 - Metrics Server and an optional, temporary Prometheus/Grafana/Alertmanager
   observability exercise.
 
-The lab was destroyed, rebuilt on EKS 1.36, and upgraded to 1.37 on 2026-12-21. One worker
-node, the CodeBuild runner, and the sample workload are running again. The
-versioned Terraform state bucket was retained. AWS Budget alerts are not a
-spending cap; the running lab and retained resources incur charges.
+The lab was rebuilt on EKS 1.36, upgraded to 1.37, and then destroyed on
+2026-12-21. The final teardown also removed the images, state bucket and its
+versions, and project GitHub connections. Billing can be delayed; review the
+account's charges after teardown. AWS Budget alerts are not a spending cap.
 
 ## Operations status
 

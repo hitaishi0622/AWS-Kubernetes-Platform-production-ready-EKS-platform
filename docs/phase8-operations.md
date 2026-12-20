@@ -4,8 +4,33 @@ This runbook is for the disposable, stateless EKS lab, not a production
 recovery plan. The lab was destroyed and rebuilt on 2026-12-21. The control
 plane, node group, and kube-proxy upgrades and an isolated S3 state-version
 restore drill were exercised. Terraform inspected the restored copy; live-state
-versions remained unchanged. Check current resource state before reusing these
+versions remained unchanged at that time. The lab and state bucket were later
+deleted as recorded below. Check current resource state before reusing these
 procedures.
+
+## Final teardown evidence: 2026-12-21
+
+The owner approved deleting the lab, its ECR images, all state versions and
+the bucket, and the two separately created GitHub connections. Terraform
+destroyed 45 lab resources and a subsequent destroy plan showed no changes.
+Three ECR image records were deleted before the repository. The two separate
+connections were removed; the Terraform-managed connection was destroyed with
+the lab. After inventory, 216 state and lock versions and delete markers were
+deleted, followed by the five bootstrap resources, including the state bucket.
+The bootstrap destroy plan then showed no changes.
+
+Regional checks found no EKS clusters, active instances, EBS volumes, active
+NAT gateways, Elastic IPs, load balancers, ECR repositories, network
+interfaces, owned snapshots, log groups, backup vaults, CodeBuild projects, or
+GitHub connections. The default VPC remains. The former node was terminated
+and NAT gateway deleted. S3 bucket listing and the project IAM role check were
+empty. The resource tagging API still listed some deleted resources; direct
+service inventories above were used to check their current state.
+
+The state bucket and its recovery versions no longer exist. Rebuilding requires
+a new bootstrap and reviewed configuration; previous state cannot be restored
+from that bucket. Billing data can arrive later and must be reviewed after
+teardown, starting on 2026-12-22.
 
 ## Isolated state-version restore drill: 2026-12-21
 

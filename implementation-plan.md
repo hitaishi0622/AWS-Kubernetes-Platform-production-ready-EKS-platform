@@ -16,7 +16,8 @@ operational requirements have been independently defined and validated.
 ## Current baseline
 
 The earlier live-resource statements in this baseline are historical. The lab
-was destroyed and rebuilt on 2026-12-21; see Phase 8 for current evidence.
+was rebuilt and subsequently destroyed on 2026-12-21, including its state
+bucket; see Phase 8 for current evidence.
 
 - Phase 0-5 implementation was merged through PR #1. PR #2 corrected the
   GitHub OIDC subject mismatch and merged as
@@ -355,6 +356,8 @@ Status: the [Phase 8 runbook](./docs/phase8-operations.md) records the approved
 2026-12-21 teardown, regional inventory, retained state, and subsequent EKS
 1.36 rebuild and subsequent 1.37 control-plane, node, and kube-proxy upgrade.
 An isolated S3 state-version restore and Terraform inspection were verified.
+The final teardown removed the lab, ECR images, state bucket and versions, and
+the three project GitHub connections. Regional inventory was checked.
 Delayed billing follow-up is pending starting 2026-12-22, so the exit gate
 remains open.
 
@@ -398,8 +401,7 @@ the lab alone does not satisfy this gate.
 
 1. Recheck billing after delayed usage is reported, starting on 2026-12-22.
    A budget alert is not a spending cap.
-2. Keep the state bucket and the two separately created GitHub connections
-   unless their deletion is separately approved.
-3. Before an upgrade or further infrastructure changes, review cost and a
-   narrowly scoped infrastructure policy. Do not attach the generated
-   Autopilot baseline. Destroy the running lab again when it is no longer needed.
+2. The state bucket and project GitHub connections were deleted during the
+   final teardown. Bootstrap and authorize new connections before any rebuild.
+3. Before further infrastructure changes, review cost and a narrowly scoped
+   infrastructure policy. Do not attach the generated Autopilot baseline.
