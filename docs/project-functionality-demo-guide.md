@@ -150,6 +150,15 @@ Invoke-RestMethod http://127.0.0.1:8080/readyz
 
 Verify the live image and pod:
 
+# This command displays the container image currently configured in the Helm-managed Kubernetes Deployment.
+
+# It:
+# Uses the kubeconfig file to authenticate to eks-platform-lab.
+# Targets namespace eks-platform-demo.
+# Gets the phase2-eks-platform-sample Deployment.
+# Selects the first container in the pod template.
+# Prints only its .spec.template.spec.containers[0].image field.
+
 ```powershell
 kubectl --kubeconfig .\eks-platform-lab.kubeconfig `
   -n eks-platform-demo get deployment phase2-eks-platform-sample `
@@ -207,6 +216,25 @@ helm template phase2 chart `
   --values chart/values.yaml |
   Select-String "kind: (Deployment|Service|NetworkPolicy|ServiceAccount)"
 ```
+
+explanation:
+This output means Helm rendered the chart successfully and confirmed the Kubernetes resource kinds it found.
+
+Linting chart: Helm parsed and checked the chart structure.
+Chart.yaml: icon is recommended: advisory only; no icon is configured.
+1 chart(s) linted, 0 chart(s) failed: lint passed.
+The rendered resources are:
+
+3 NetworkPolicies
+Default-deny ingress/egress.
+Same-namespace service traffic.
+DNS/egress allowance.
+1 ServiceAccount
+Identity assigned to the application pod.
+1 Service
+Internal ClusterIP for port 8080.
+1 Deployment
+Defines pods, image, probes, security, and resource limits.
 
 ### Explain
 
@@ -600,12 +628,13 @@ helm --kubeconfig .\eks-platform-lab.kubeconfig `
   upgrade --install demo-rollback chart `
   --namespace demo-rollback `
   --set namespace.name=demo-rollback `
-  --set namespace.create=true `
+  --set namespace.create=false `
   --set "image.repository=237468938923.dkr.ecr.eu-north-1.amazonaws.com/eks-platform-sample" `
   --set "image.tag=7079cd252535f34c10ac17d6ab11bd7767835df0" `
   --wait
 
-# Optional demonstration of a failed upgrade:
+#  demonstration of a failed upgrade: push this to show a failure upgrade and it will rollback to the old version that we recently installed
+
 helm --kubeconfig .\eks-platform-lab.kubeconfig `
   upgrade demo-rollback chart `
   --namespace demo-rollback `
